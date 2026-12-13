@@ -60,7 +60,7 @@ JUDGMENT_COLUMNS = {
     },
 }
 
-CLUSTERING_FEATURES = [
+CLUSTERING_NUMERIC_FEATURES = [
     "LeadTime",
     "ADR",
     "StaysInWeekendNights",
@@ -69,8 +69,16 @@ CLUSTERING_FEATURES = [
     "Children",
     "Babies",
     "IsRepeatedGuest",
-    "TotalOfSpecialRequests",
 ]
+
+CLUSTERING_CATEGORICAL_FEATURES = [
+    "MarketSegment",
+    "CustomerType",
+]
+
+CLUSTERING_FEATURES = (
+    CLUSTERING_NUMERIC_FEATURES + CLUSTERING_CATEGORICAL_FEATURES
+)
 
 ADR_MIN = 1.0
 ADR_MAX = 510.0
@@ -128,7 +136,11 @@ def build_preprocessor(task: str = "regression", include_judgment=()) -> Pipelin
 
     if task == "clustering":
         ct = ColumnTransformer(
-            [("num", _numeric_pipe(), CLUSTERING_FEATURES)], remainder="drop"
+            [
+                ("num", _numeric_pipe(), CLUSTERING_NUMERIC_FEATURES),
+                ("low_cat", _onehot(), CLUSTERING_CATEGORICAL_FEATURES),
+            ],
+            remainder="drop",
         )
         return Pipeline([("engineer", engineer), ("preprocessor", ct)])
 

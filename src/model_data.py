@@ -18,7 +18,7 @@ import pandas as pd
 from joblib import load
 from sklearn.pipeline import Pipeline
 
-from src.data.loader import load_and_split, load_raw, sample_weights
+from src.data.loader import clean, load_and_split, load_raw, sample_weights
 from src.preprocessing.pipeline import (
     AUX_COLUMNS,
     TASK_TARGETS,
@@ -35,6 +35,19 @@ SPLIT_NAMES = ("train", "val", "test")
 def default_splits():
     """Load, clean and split the raw dataset once per Python process."""
     return load_and_split()
+
+
+@lru_cache(maxsize=1)
+def default_cleaned():
+    return clean(load_raw())
+
+
+def prepare_clustering_data(duplicate_weight=0.0, df=None):
+    frame = default_cleaned() if df is None else df
+    filtered = filter_for_task(frame, "clustering")
+    X, _ = make_xy(filtered, "clustering")
+    weights = sample_weights(filtered, duplicate_weight)
+    return X, weights
 
 
 def prepare_splits(task, duplicate_weight=0.0, splits=None):

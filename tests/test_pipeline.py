@@ -174,10 +174,13 @@ def test_clustering_uses_configured_feature_list(splits):
 
     names = preprocessor.get_feature_names_out()
 
-    assert len(names) == len(CLUSTERING_FEATURES)
+    assert len(names) >= len(CLUSTERING_FEATURES)
 
     for feature in CLUSTERING_FEATURES:
         assert _feature_contains_column(names, feature)
+
+    for forbidden in ("IsCanceled", "BookingChanges", "TotalOfSpecialRequests"):
+        assert not _feature_contains_column(names, forbidden)
 
 
 

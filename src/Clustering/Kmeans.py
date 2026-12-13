@@ -23,7 +23,7 @@ from src.model_data import (  # noqa: E402
     fit_model,
     load_model,
     prediction_features,
-    prepare_splits,
+    prepare_clustering_data,
 )
 
 current_dir = Path(__file__).resolve().parent
@@ -65,19 +65,16 @@ def train_base_KMeans(name, duplicate_weight=0.0):
 
 
 def _train_kmeans(name, kmeans, duplicate_weight):
-    # No test set is needed for unsupervised learning. The preprocessing
-    # pipeline selects the clustering feature whitelist and scales it.
-    train = prepare_splits("clustering", duplicate_weight)[0]
-    X_train, _, w_train = train
+    X_full, w_full = prepare_clustering_data(duplicate_weight)
 
     pipeline = build_model_pipeline("clustering", kmeans)
     fit_model(
         pipeline,
-        X_train,
-        sample_weight=w_train if duplicate_weight else None,
+        X_full,
+        sample_weight=w_full if duplicate_weight else None,
     )
 
-    show_results(pipeline, X_train, name=name)
+    show_results(pipeline, X_full, name=name)
 
     # Save the preprocessing pipeline together with the trained model
     artifact_dir.mkdir(parents=True, exist_ok=True)

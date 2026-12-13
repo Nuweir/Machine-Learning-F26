@@ -47,7 +47,11 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.model_data import build_model_pipeline, prepare_splits  # noqa: E402
+from src.model_data import (  # noqa: E402
+    build_model_pipeline,
+    prepare_clustering_data,
+    prepare_splits,
+)
 from src.preprocessing.pipeline import JUDGMENT_COLUMNS  # noqa: E402
 
 METRIC_ORDER = {
@@ -223,52 +227,41 @@ def evaluate_regression(
                 record(records, "regression", name, split, metric, value)
 
 
-def evaluate_clustering(
-    records, train_data, val_data, test_data, final_test=False
-):
-    X_train = train_data[0]
-    splits = (
-        (("validation", val_data), ("test", test_data))
-        if final_test
-        else (("validation", val_data),)
-    )
-
+def evaluate_clustering(records, X_full):
     for name, estimator, _ in clustering_models():
         pipeline = build_model_pipeline("clustering", clone(estimator))
-        pipeline.fit(X_train)
+        pipeline.fit(X_full)
         model = pipeline.named_steps["model"]
         preprocessor = pipeline.named_steps["preprocessor"]
         print(f"[clustering] trained {name}")
 
-        record(records, "clustering", name, "training", "inertia", model.inertia_)
+        labels = model.labels_
+        transformed = preprocessor.transform(X_full)
+        n_labels = len(np.unique(labels))
 
-        for split, (X, _, _) in splits:
-            labels = pipeline.predict(X)
-            transformed = preprocessor.transform(X)
-            n_labels = len(np.unique(labels))
+        if n_labels > 1:
+            silhouette = silhouette_score(
+                transformed,
+                labels,
+                sample_size=min(5000, len(transformed)),
+                random_state=42,
+            )
+            davies_bouldin = davies_bouldin_score(transformed, labels)
+        else:
+            silhouette = np.nan
+            davies_bouldin = np.nan
 
-            if n_labels > 1:
-                silhouette = silhouette_score(
-                    transformed,
-                    labels,
-                    sample_size=min(3000, len(transformed)),
-                    random_state=42,
-                )
-                davies_bouldin = davies_bouldin_score(transformed, labels)
-            else:
-                silhouette = np.nan
-                davies_bouldin = np.nan
+        sizes = np.bincount(labels, minlength=model.n_clusters)
 
-            sizes = np.bincount(labels, minlength=model.n_clusters)
+        metrics = {
+            "silhouette": silhouette,
+            "davies_bouldin": davies_bouldin,
+            "min_cluster_size": int(sizes.min()),
+            "inertia": model.inertia_,
+        }
 
-            metrics = {
-                "silhouette": silhouette,
-                "davies_bouldin": davies_bouldin,
-                "min_cluster_size": int(sizes.min()),
-            }
-
-            for metric, value in metrics.items():
-                record(records, "clustering", name, split, metric, value)
+        for metric, value in metrics.items():
+            record(records, "clustering", name, "full", metric, value)
 
 
 # ============================================================================
@@ -342,7 +335,7 @@ def write_report(df, output_dir):
     for task in ("classification", "regression", "clustering"):
         lines.extend([f"## {task.title()}", ""])
 
-        for split in ("validation", "test", "training"):
+        for split in ("validation", "test", "full", "training"):
             table = pivot_table(df, task, split)
             if table is None:
                 continue
@@ -404,10 +397,9 @@ def plot_summary(df, path, split="validation"):
     axes[1, 0].set_title(f"Regression - {split} RMSE")
     axes[1, 0].set_ylabel("RMSE (lower is better)")
 
-    # Clustering: validation silhouette
     clustering = df[
         (df["task"] == "clustering")
-        & (df["split"] == "validation")
+        & (df["split"] == "full")
         & (df["metric"] == "silhouette")
     ]
     if not clustering.empty:
@@ -415,7 +407,7 @@ def plot_summary(df, path, split="validation"):
             index="model", columns="metric", values="value"
         )
         table.plot(kind="bar", ax=axes[1, 1], rot=20, color="tab:purple")
-    axes[1, 1].set_title("Clustering - validation silhouette")
+    axes[1, 1].set_title("Clustering - full dataset silhouette")
     axes[1, 1].set_ylabel("silhouette (higher is better)")
 
     fig.tight_layout()
@@ -429,7 +421,7 @@ def print_tables(df):
         print(task.upper())
         print("=" * 70)
 
-        for split in ("validation", "test", "training"):
+        for split in ("validation", "test", "full", "training"):
             table = pivot_table(df, task, split)
             if table is None:
                 continue
@@ -476,10 +468,8 @@ def main():
     )
 
     print("\nPreparing clustering data...")
-    train, val, test = prepare_splits("clustering")
-    evaluate_clustering(
-        records, train, val, test, final_test=args.final_test
-    )
+    X_clustering, _ = prepare_clustering_data()
+    evaluate_clustering(records, X_clustering)
 
     df = pd.DataFrame(records)
     report_path = write_report(df, args.output_dir)
