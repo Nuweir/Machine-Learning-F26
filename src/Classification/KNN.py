@@ -57,9 +57,9 @@ def train_parameterized_KNN(
 def _train_knn(name, knn, duplicate_weight):
     # The loader returns the raw splits; the preprocessing pipeline is fitted
     # on the training split only and then applied to validation/test data.
-    train, _, test = prepare_splits("classification", duplicate_weight)
+    train, val, _ = prepare_splits("classification", duplicate_weight)
     X_train, y_train, w_train = train
-    X_test, y_test, _ = test
+    X_val, y_val, _ = val
 
     pipeline = build_model_pipeline("classification", knn)
     fit_model(
@@ -69,13 +69,11 @@ def _train_knn(name, knn, duplicate_weight):
         w_train if duplicate_weight else None,
     )
 
-    # Get trained model predictions and probabilities on the test set
-    y_pred = pipeline.predict(X_test)
-    y_prob = pipeline.predict_proba(X_test)[:, 1]
+    y_pred = pipeline.predict(X_val)
+    y_prob = pipeline.predict_proba(X_val)[:, 1]
 
-    # Calculate classification metrics and display them
-    show_test_results(
-        pipeline, y_test, y_pred, y_prob, X_train, y_train, cv=5
+    show_validation_results(
+        pipeline, y_val, y_pred, y_prob, X_train, y_train, cv=5
     )
 
     # Save the preprocessing pipeline together with the trained model
@@ -95,22 +93,13 @@ def predict_with_KNN(name, pred_set="test"):
     return y_pred
 
 
-# Display the results of the model on the test set
-def show_test_results(pipeline, y_test, y_pred, y_prob, X_train, y_train, cv):
-    # Classification Report including several metrics like:
-    # Accuracy: The percentage of correctly predicted samples out of the total samples
-    # Precision: The percentage of samples predicted as positive that are actually positive
-    # Recall: The percentage of actual positive samples that are correctly predicted as positive
-    # F1-Score: Harmonic mean of precision and recall, providing a balance between the two metrics
-    print("Classification Report:")
-    print(classification_report(y_test, y_pred))
+def show_validation_results(pipeline, y_val, y_pred, y_prob, X_train, y_train, cv):
+    print("Validation Classification Report:")
+    print(classification_report(y_val, y_pred))
 
-    # ROC-AUC: area under the true-positive/false-positive rate curve
-    roc_auc = roc_auc_score(y_test, y_prob)
+    roc_auc = roc_auc_score(y_val, y_prob)
     print(f"ROC-AUC Score: {roc_auc:.4f}\n")
 
-    # K-fold Cross-Validation: the pipeline is cloned and the preprocessor is
-    # refitted on each training fold, so no validation fold leaks into it.
     cv_scores = cross_val_score(
         pipeline, X_train, y_train, cv=cv, scoring="accuracy"
     )
@@ -119,8 +108,7 @@ def show_test_results(pipeline, y_test, y_pred, y_prob, X_train, y_train, cv):
     print(f"CV Accuracy Scores: {cv_scores}")
     print(f"Mean CV Accuracy:   {cv_scores.mean():.4f} (+/- {cv_scores.std():.4f})\n")
 
-    # Confusion Matrix: true positives, true negatives, false positives, false negatives
-    cm = confusion_matrix(y_test, y_pred)
+    cm = confusion_matrix(y_val, y_pred)
     print("Confusion Matrix:\n", cm)
     disp = ConfusionMatrixDisplay(confusion_matrix=cm)
     disp.plot(cmap=plt.cm.Blues)

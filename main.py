@@ -15,6 +15,8 @@ def run_compare(args):
         sys.argv.extend(["--output-dir", str(args.output_dir)])
     if args.skip_knn:
         sys.argv.append("--skip-knn")
+    if args.final_test:
+        sys.argv.append("--final-test")
     return compare_models.main()
 
 
@@ -72,6 +74,7 @@ def main():
     )
     compare_parser.add_argument("--output-dir", type=Path, default=None)
     compare_parser.add_argument("--skip-knn", action="store_true")
+    compare_parser.add_argument("--final-test", action="store_true")
     compare_parser.set_defaults(func=run_compare)
 
     test_parser = subparsers.add_parser("test", help="Run project test suites")

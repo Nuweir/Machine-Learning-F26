@@ -61,9 +61,9 @@ def train_parameterized_Linear_Regression(
 def _train_linear_regression(name, linear_regress, duplicate_weight):
     # Rows with an invalid ADR are removed for regression by the loader helpers;
     # the preprocessor is then fitted on the training split only.
-    train, _, test = prepare_splits("regression", duplicate_weight)
+    train, val, _ = prepare_splits("regression", duplicate_weight)
     X_train, y_train, w_train = train
-    X_test, y_test, _ = test
+    X_val, y_val, _ = val
 
     pipeline = build_model_pipeline("regression", linear_regress)
     fit_model(
@@ -73,11 +73,9 @@ def _train_linear_regression(name, linear_regress, duplicate_weight):
         w_train if duplicate_weight else None,
     )
 
-    # Get trained model predictions on the test set
-    y_pred = pipeline.predict(X_test)
+    y_pred = pipeline.predict(X_val)
 
-    # Calculate regression metrics and display them
-    show_test_results(pipeline, y_test, y_pred, X_train, y_train, 5)
+    show_validation_results(pipeline, y_val, y_pred, X_train, y_train, 5)
 
     # Save the preprocessing pipeline together with the trained model
     artifact_dir.mkdir(parents=True, exist_ok=True)
@@ -96,22 +94,16 @@ def predict_with_Linear_Regression(name, pred_set="test"):
     return y_pred
 
 
-# Display the results of the model on the test set
-def show_test_results(pipeline, y_test, y_pred, X_train, y_train, cv):
-    # Mean Absolute Error: average absolute difference between predictions and actual values
-    mae = mean_absolute_error(y_test, y_pred)
+def show_validation_results(pipeline, y_val, y_pred, X_train, y_train, cv):
+    mae = mean_absolute_error(y_val, y_pred)
 
-    # Mean Squared Error: average squared difference between predictions and actual values
-    mse = mean_squared_error(y_test, y_pred)
+    mse = mean_squared_error(y_val, y_pred)
 
-    # Root Mean Squared Error: the square root of the MSE
     rmse = np.sqrt(mse)
 
-    # Coefficient of Determination (R²): proportion of target variation explained by the model
-    r2 = r2_score(y_test, y_pred)
+    r2 = r2_score(y_val, y_pred)
 
-    # Print results
-    print("Test Set Regression Metrics: ")
+    print("Validation Set Regression Metrics: ")
     print(f"MAE:  {mae:.4f}")
     print(f"MSE:  {mse:.4f}")
     print(f"RMSE: {rmse:.4f}")

@@ -152,8 +152,15 @@ def record(records, task, model, split, metric, value):
     )
 
 
-def evaluate_classification(records, train_data, val_data, test_data, skip_knn):
+def evaluate_classification(
+    records, train_data, val_data, test_data, skip_knn, final_test=False
+):
     X_train, y_train, _ = train_data
+    splits = (
+        (("validation", val_data), ("test", test_data))
+        if final_test
+        else (("validation", val_data),)
+    )
 
     for name, estimator, include_judgment in classification_models(skip_knn):
         pipeline = build_model_pipeline(
@@ -164,10 +171,7 @@ def evaluate_classification(records, train_data, val_data, test_data, skip_knn):
         pipeline.fit(X_train, y_train)
         print(f"[classification] trained {name}")
 
-        for split, (X, y, _) in (
-            ("validation", val_data),
-            ("test", test_data),
-        ):
+        for split, (X, y, _) in splits:
             predictions = pipeline.predict(X)
             probabilities = pipeline.predict_proba(X)[:, 1]
 
@@ -186,8 +190,15 @@ def evaluate_classification(records, train_data, val_data, test_data, skip_knn):
                 record(records, "classification", name, split, metric, value)
 
 
-def evaluate_regression(records, train_data, val_data, test_data):
+def evaluate_regression(
+    records, train_data, val_data, test_data, final_test=False
+):
     X_train, y_train, _ = train_data
+    splits = (
+        (("validation", val_data), ("test", test_data))
+        if final_test
+        else (("validation", val_data),)
+    )
 
     for name, estimator, include_judgment in regression_models():
         pipeline = build_model_pipeline(
@@ -198,10 +209,7 @@ def evaluate_regression(records, train_data, val_data, test_data):
         pipeline.fit(X_train, y_train)
         print(f"[regression] trained {name}")
 
-        for split, (X, y, _) in (
-            ("validation", val_data),
-            ("test", test_data),
-        ):
+        for split, (X, y, _) in splits:
             predictions = pipeline.predict(X)
             mse = mean_squared_error(y, predictions)
 
@@ -215,8 +223,15 @@ def evaluate_regression(records, train_data, val_data, test_data):
                 record(records, "regression", name, split, metric, value)
 
 
-def evaluate_clustering(records, train_data, val_data, test_data):
+def evaluate_clustering(
+    records, train_data, val_data, test_data, final_test=False
+):
     X_train = train_data[0]
+    splits = (
+        (("validation", val_data), ("test", test_data))
+        if final_test
+        else (("validation", val_data),)
+    )
 
     for name, estimator, _ in clustering_models():
         pipeline = build_model_pipeline("clustering", clone(estimator))
@@ -227,10 +242,7 @@ def evaluate_clustering(records, train_data, val_data, test_data):
 
         record(records, "clustering", name, "training", "inertia", model.inertia_)
 
-        for split, (X, _, _) in (
-            ("validation", val_data),
-            ("test", test_data),
-        ):
+        for split, (X, _, _) in splits:
             labels = pipeline.predict(X)
             transformed = preprocessor.transform(X)
             n_labels = len(np.unique(labels))
@@ -348,13 +360,12 @@ def write_report(df, output_dir):
     return report_path
 
 
-def plot_summary(df, path):
+def plot_summary(df, path, split="validation"):
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
 
-    # Classification: test F1 / ROC-AUC / PR-AUC
     classification = df[
         (df["task"] == "classification")
-        & (df["split"] == "test")
+        & (df["split"] == split)
         & (df["metric"].isin(["f1", "roc_auc", "pr_auc"]))
     ]
     if not classification.empty:
@@ -362,15 +373,14 @@ def plot_summary(df, path):
             index="model", columns="metric", values="value"
         )
         table.plot(kind="bar", ax=axes[0, 0], rot=20)
-    axes[0, 0].set_title("Classification - test")
+    axes[0, 0].set_title(f"Classification - {split}")
     axes[0, 0].set_ylabel("score")
     axes[0, 0].set_ylim(0, 1)
     axes[0, 0].legend(loc="lower right")
 
-    # Regression: test R2
     regression = df[
         (df["task"] == "regression")
-        & (df["split"] == "test")
+        & (df["split"] == split)
         & (df["metric"] == "r2")
     ]
     if not regression.empty:
@@ -378,13 +388,12 @@ def plot_summary(df, path):
             index="model", columns="metric", values="value"
         )
         table.plot(kind="bar", ax=axes[0, 1], rot=20, color="tab:green")
-    axes[0, 1].set_title("Regression - test R2")
+    axes[0, 1].set_title(f"Regression - {split} R2")
     axes[0, 1].set_ylabel("R2")
 
-    # Regression: test RMSE
     regression = df[
         (df["task"] == "regression")
-        & (df["split"] == "test")
+        & (df["split"] == split)
         & (df["metric"] == "rmse")
     ]
     if not regression.empty:
@@ -392,7 +401,7 @@ def plot_summary(df, path):
             index="model", columns="metric", values="value"
         )
         table.plot(kind="bar", ax=axes[1, 0], rot=20, color="tab:orange")
-    axes[1, 0].set_title("Regression - test RMSE")
+    axes[1, 0].set_title(f"Regression - {split} RMSE")
     axes[1, 0].set_ylabel("RMSE (lower is better)")
 
     # Clustering: validation silhouette
@@ -445,25 +454,40 @@ def main():
         action="store_true",
         help="Skip KNN (the slowest model).",
     )
+    parser.add_argument(
+        "--final-test",
+        action="store_true",
+        help="Also evaluate on the held-out test split.",
+    )
     args = parser.parse_args()
 
     records = []
 
     print("Preparing classification data...")
     train, val, test = prepare_splits("classification")
-    evaluate_classification(records, train, val, test, args.skip_knn)
+    evaluate_classification(
+        records, train, val, test, args.skip_knn, final_test=args.final_test
+    )
 
     print("\nPreparing regression data...")
     train, val, test = prepare_splits("regression")
-    evaluate_regression(records, train, val, test)
+    evaluate_regression(
+        records, train, val, test, final_test=args.final_test
+    )
 
     print("\nPreparing clustering data...")
     train, val, test = prepare_splits("clustering")
-    evaluate_clustering(records, train, val, test)
+    evaluate_clustering(
+        records, train, val, test, final_test=args.final_test
+    )
 
     df = pd.DataFrame(records)
     report_path = write_report(df, args.output_dir)
-    plot_summary(df, args.output_dir / "model_comparison.png")
+    plot_summary(
+        df,
+        args.output_dir / "model_comparison.png",
+        split="test" if args.final_test else "validation",
+    )
     print_tables(df)
 
     print(f"\nCSV:      {args.output_dir / 'model_comparison.csv'}")
