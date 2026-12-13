@@ -3,7 +3,11 @@
 import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np
 from joblib import dump
 from sklearn.cluster import KMeans
@@ -25,6 +29,7 @@ from src.model_data import (  # noqa: E402
 current_dir = Path(__file__).resolve().parent
 data_dir = current_dir.resolve().parents[1] / "data"
 artifact_dir = current_dir.resolve().parents[1] / "artifacts"
+output_dir = current_dir.resolve().parents[1] / "outputs"
 
 # Silhouette/Davies-Bouldin are quadratic in the number of rows, so the full
 # dataset is sampled for evaluation while KMeans is still fitted on all rows.
@@ -53,9 +58,10 @@ def train_parameterized_KMeans(
     return _train_kmeans(name, kmeans, duplicate_weight)
 
 
-# Train a K-Means Clustering model with the Scikit-learn default parameters
 def train_base_KMeans(name, duplicate_weight=0.0):
-    return _train_kmeans(name, KMeans(), duplicate_weight)
+    return _train_kmeans(
+        name, KMeans(random_state=42, n_init=10), duplicate_weight
+    )
 
 
 def _train_kmeans(name, kmeans, duplicate_weight):
@@ -71,8 +77,7 @@ def _train_kmeans(name, kmeans, duplicate_weight):
         sample_weight=w_train if duplicate_weight else None,
     )
 
-    # Calculate clustering metrics and display them
-    show_results(pipeline, X_train)
+    show_results(pipeline, X_train, name=name)
 
     # Save the preprocessing pipeline together with the trained model
     artifact_dir.mkdir(parents=True, exist_ok=True)
@@ -91,8 +96,7 @@ def predict_with_KMeans(name, pred_set="test"):
     return y_pred
 
 
-# Display the results of the model
-def show_results(pipeline, X_train, max_eval_rows=MAX_EVAL_ROWS):
+def show_results(pipeline, X_train, max_eval_rows=MAX_EVAL_ROWS, name="kmeans"):
     preprocessor = pipeline.named_steps["preprocessor"]
     kmeans = pipeline.named_steps["model"]
 
@@ -183,7 +187,11 @@ def show_results(pipeline, X_train, max_eval_rows=MAX_EVAL_ROWS):
 
     ax.legend(handles=legend_handles, loc="best")
     ax.grid(True, linestyle="--", alpha=0.5)
-    plt.show()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    plot_path = output_dir / f"{name}_kmeans_pca.png"
+    fig.savefig(plot_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved PCA cluster plot to {plot_path}")
 
 
 if __name__ == "__main__":

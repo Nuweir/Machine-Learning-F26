@@ -1,13 +1,11 @@
-"""Linear regression using the shared preprocessing pipeline."""
-
 import sys
 from pathlib import Path
 
 import numpy as np
 from joblib import dump
-from sklearn.linear_model import SGDRegressor
+from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import cross_val_score
+from sklearn.model_selection import KFold, cross_val_score
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -20,52 +18,36 @@ from src.model_data import (  # noqa: E402
     prediction_features,
     prepare_splits,
 )
+from src.preprocessing.pipeline import JUDGMENT_COLUMNS  # noqa: E402
 
-# Directory paths for data and artifacts
 current_dir = Path(__file__).resolve().parent
 data_dir = current_dir.resolve().parents[1] / "data"
 artifact_dir = current_dir.resolve().parents[1] / "artifacts"
 
 
-# Train a Linear Regression model with the Scikit-learn default parameters
-def train_base_Linear_Regression(name, duplicate_weight=0.0):
-    return _train_linear_regression(name, SGDRegressor(), duplicate_weight)
-
-
-# Train a Linear Regression model with custom parameters
-def train_parameterized_Linear_Regression(
-    name,
-    loss="squared_error",
-    penalty="l2",
-    learning_rate="constant",
-    eta0=0.01,
-    alpha=0.0001,
-    max_iter=1000,
-    tol=1e-3,
-    duplicate_weight=0.0,
+def train_base_Linear_Regression(
+    name, duplicate_weight=0.0, extended=False
 ):
-    linear_regress = SGDRegressor(
-        loss=loss,
-        penalty=penalty,
-        learning_rate=learning_rate,
-        eta0=eta0,
-        alpha=alpha,
-        max_iter=max_iter,
-        tol=tol,
+    include_judgment = (
+        tuple(JUDGMENT_COLUMNS["regression"]) if extended else ()
     )
     return _train_linear_regression(
-        name, linear_regress, duplicate_weight
+        name, LinearRegression(), duplicate_weight, include_judgment
     )
 
 
-def _train_linear_regression(name, linear_regress, duplicate_weight):
-    # Rows with an invalid ADR are removed for regression by the loader helpers;
-    # the preprocessor is then fitted on the training split only.
+def _train_linear_regression(
+    name, linear_regress, duplicate_weight, include_judgment=()
+):
     train, val, _ = prepare_splits("regression", duplicate_weight)
     X_train, y_train, w_train = train
     X_val, y_val, _ = val
 
-    pipeline = build_model_pipeline("regression", linear_regress)
+    pipeline = build_model_pipeline(
+        "regression",
+        linear_regress,
+        include_judgment=include_judgment,
+    )
     fit_model(
         pipeline,
         X_train,
@@ -74,18 +56,14 @@ def _train_linear_regression(name, linear_regress, duplicate_weight):
     )
 
     y_pred = pipeline.predict(X_val)
-
     show_validation_results(pipeline, y_val, y_pred, X_train, y_train, 5)
 
-    # Save the preprocessing pipeline together with the trained model
     artifact_dir.mkdir(parents=True, exist_ok=True)
     dump(pipeline, artifact_dir / f"{name}_lr.joblib")
     return pipeline
 
 
-# Load an artifact and make predictions on a new dataset
-def predict_with_Linear_Regression(name, pred_set="test"):
-    """Predict on a project split ("train"/"val"/"test") or a raw CSV path."""
+def predict_with_Linear_Regression(name, pred_set="val"):
     pipeline = load_model(artifact_dir / f"{name}_lr.joblib")
     features = prediction_features(pred_set, "regression", data_dir)
 
@@ -96,32 +74,24 @@ def predict_with_Linear_Regression(name, pred_set="test"):
 
 def show_validation_results(pipeline, y_val, y_pred, X_train, y_train, cv):
     mae = mean_absolute_error(y_val, y_pred)
-
     mse = mean_squared_error(y_val, y_pred)
-
     rmse = np.sqrt(mse)
-
     r2 = r2_score(y_val, y_pred)
 
-    print("Validation Set Regression Metrics: ")
+    print("Validation Set Regression Metrics (LinearRegression):")
     print(f"MAE:  {mae:.4f}")
     print(f"MSE:  {mse:.4f}")
     print(f"RMSE: {rmse:.4f}")
-    print(f"R²:   {r2:.4f}\n")
+    print(f"R2:   {r2:.4f}\n")
 
-    # K-fold Cross-Validation: the preprocessor is refitted on every training
-    # fold, so the validation fold never influences feature scaling/encoding.
+    kf = KFold(n_splits=cv, shuffle=True, random_state=42)
     cv_scores = cross_val_score(
-        pipeline, X_train, y_train, cv=cv, scoring="r2"
+        pipeline, X_train, y_train, cv=kf, scoring="r2"
     )
-
-    # Print cross-validation results
     print(f"Cross-Validation Results ({cv}-Fold)")
-    print(f"CV Accuracy Scores: {cv_scores}")
-    print(
-        f"Mean CV Accuracy: {cv_scores.mean():.4f} (+/- {cv_scores.std():.4f})\n"
-    )
+    print(f"CV R2 Scores: {cv_scores}")
+    print(f"Mean CV R2:   {cv_scores.mean():.4f} (+/- {cv_scores.std():.4f})\n")
 
 
 if __name__ == "__main__":
-    train_base_Linear_Regression("A")
+    train_base_Linear_Regression("baseline")

@@ -3,7 +3,11 @@
 import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt  # noqa: E402
 from joblib import dump
 from sklearn.metrics import (
     ConfusionMatrixDisplay,
@@ -29,6 +33,7 @@ from src.model_data import (  # noqa: E402
 current_dir = Path(__file__).resolve().parent
 data_dir = current_dir.resolve().parents[1] / "data"
 artifact_dir = current_dir.resolve().parents[1] / "artifacts"
+output_dir = current_dir.resolve().parents[1] / "outputs"
 
 
 # Train a K-Nearest Neighbors Classifier with the Scikit-learn default parameters
@@ -55,25 +60,18 @@ def train_parameterized_KNN(
 
 
 def _train_knn(name, knn, duplicate_weight):
-    # The loader returns the raw splits; the preprocessing pipeline is fitted
-    # on the training split only and then applied to validation/test data.
     train, val, _ = prepare_splits("classification", duplicate_weight)
-    X_train, y_train, w_train = train
+    X_train, y_train, _ = train
     X_val, y_val, _ = val
 
     pipeline = build_model_pipeline("classification", knn)
-    fit_model(
-        pipeline,
-        X_train,
-        y_train,
-        w_train if duplicate_weight else None,
-    )
+    fit_model(pipeline, X_train, y_train)
 
     y_pred = pipeline.predict(X_val)
     y_prob = pipeline.predict_proba(X_val)[:, 1]
 
     show_validation_results(
-        pipeline, y_val, y_pred, y_prob, X_train, y_train, cv=5
+        pipeline, y_val, y_pred, y_prob, X_train, y_train, cv=5, name=name
     )
 
     # Save the preprocessing pipeline together with the trained model
@@ -93,7 +91,9 @@ def predict_with_KNN(name, pred_set="test"):
     return y_pred
 
 
-def show_validation_results(pipeline, y_val, y_pred, y_prob, X_train, y_train, cv):
+def show_validation_results(
+    pipeline, y_val, y_pred, y_prob, X_train, y_train, cv, name="knn"
+):
     print("Validation Classification Report:")
     print(classification_report(y_val, y_pred))
 
@@ -113,7 +113,11 @@ def show_validation_results(pipeline, y_val, y_pred, y_prob, X_train, y_train, c
     disp = ConfusionMatrixDisplay(confusion_matrix=cm)
     disp.plot(cmap=plt.cm.Blues)
     plt.title("KNN Confusion Matrix")
-    plt.show()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    plot_path = output_dir / f"{name}_knn_cm.png"
+    plt.savefig(plot_path, dpi=150, bbox_inches="tight")
+    plt.close()
+    print(f"Saved confusion matrix plot to {plot_path}")
 
 
 if __name__ == "__main__":

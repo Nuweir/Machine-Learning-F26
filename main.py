@@ -6,6 +6,24 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+TASK_MODELS = {
+    "regression": ("linear_regression", "sgd"),
+    "classification": ("logistic_regression", "knn"),
+    "clustering": ("kmeans",),
+}
+
+
+def _resolve_model(task, model):
+    allowed = TASK_MODELS[task]
+    if model is None:
+        return allowed[0]
+    if model not in allowed:
+        raise SystemExit(
+            f"Invalid --model {model!r} for task {task!r}. "
+            f"Choose from: {', '.join(allowed)}"
+        )
+    return model
+
 
 def run_compare(args):
     import compare_models
@@ -30,16 +48,30 @@ def run_test(args):
 
 
 def run_train(args):
+    model = _resolve_model(args.task, args.model)
+
     if args.task == "regression":
-        from src.Regression.linear_regression import (
-            train_base_Linear_Regression,
-        )
+        if model == "linear_regression":
+            from src.Regression.linear_regression import (
+                train_base_Linear_Regression,
+            )
 
-        train_base_Linear_Regression(args.name)
+            train_base_Linear_Regression(args.name, extended=args.extended)
+        elif model == "sgd":
+            from src.Regression.sgd_regressor import train_base_SGD_Regressor
+
+            train_base_SGD_Regressor(args.name)
     elif args.task == "classification":
-        from src.Classification.KNN import train_base_KNN
+        if model == "logistic_regression":
+            from src.Classification.logistic_regression import (
+                train_base_Logistic_Regression,
+            )
 
-        train_base_KNN(args.name)
+            train_base_Logistic_Regression(args.name, extended=args.extended)
+        elif model == "knn":
+            from src.Classification.KNN import train_base_KNN
+
+            train_base_KNN(args.name)
     elif args.task == "clustering":
         from src.Clustering.Kmeans import train_base_KMeans
 
@@ -47,16 +79,32 @@ def run_train(args):
 
 
 def run_predict(args):
+    model = _resolve_model(args.task, args.model)
+
     if args.task == "regression":
-        from src.Regression.linear_regression import (
-            predict_with_Linear_Regression,
-        )
+        if model == "linear_regression":
+            from src.Regression.linear_regression import (
+                predict_with_Linear_Regression,
+            )
 
-        predict_with_Linear_Regression(args.name, args.data)
+            predict_with_Linear_Regression(args.name, args.data)
+        elif model == "sgd":
+            from src.Regression.sgd_regressor import (
+                predict_with_SGD_Regressor,
+            )
+
+            predict_with_SGD_Regressor(args.name, args.data)
     elif args.task == "classification":
-        from src.Classification.KNN import predict_with_KNN
+        if model == "logistic_regression":
+            from src.Classification.logistic_regression import (
+                predict_with_Logistic_Regression,
+            )
 
-        predict_with_KNN(args.name, args.data)
+            predict_with_Logistic_Regression(args.name, args.data)
+        elif model == "knn":
+            from src.Classification.KNN import predict_with_KNN
+
+            predict_with_KNN(args.name, args.data)
     elif args.task == "clustering":
         from src.Clustering.Kmeans import predict_with_KMeans
 
@@ -87,7 +135,9 @@ def main():
         choices=["regression", "classification", "clustering"],
         required=True,
     )
+    train_parser.add_argument("--model", default=None)
     train_parser.add_argument("--name", default="baseline")
+    train_parser.add_argument("--extended", action="store_true")
     train_parser.set_defaults(func=run_train)
 
     predict_parser = subparsers.add_parser(
@@ -98,8 +148,9 @@ def main():
         choices=["regression", "classification", "clustering"],
         required=True,
     )
+    predict_parser.add_argument("--model", default=None)
     predict_parser.add_argument("--name", default="baseline")
-    predict_parser.add_argument("--data", default="test")
+    predict_parser.add_argument("--data", default="val")
     predict_parser.set_defaults(func=run_predict)
 
     args = parser.parse_args()
