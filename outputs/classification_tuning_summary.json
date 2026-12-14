@@ -1,0 +1,134 @@
+{
+  "task": "classification",
+  "target": "IsCanceled",
+  "feature_set": "base",
+  "cv_splits": 5,
+  "random_state": 42,
+  "optimization_metric": "roc_auc",
+  "selection_criterion": "Highest validation ROC-AUC (F1-score tie-breaker)",
+  "selected_model": "Decision Tree",
+  "selected_artifact": "artifacts\\best_classification_model.joblib",
+  "search_spaces": {
+    "Logistic Regression": {
+      "search": "grid",
+      "param_grid": {
+        "C": [
+          0.01,
+          0.1,
+          0.5,
+          1.0,
+          5.0,
+          10.0
+        ],
+        "class_weight": [
+          null,
+          "balanced"
+        ],
+        "solver": [
+          "lbfgs",
+          "liblinear"
+        ]
+      }
+    },
+    "Decision Tree": {
+      "search": "random",
+      "param_grid": {
+        "max_depth": [
+          5,
+          10,
+          15,
+          20,
+          30,
+          null
+        ],
+        "min_samples_split": [
+          2,
+          10,
+          25,
+          50
+        ],
+        "min_samples_leaf": [
+          1,
+          5,
+          10,
+          20
+        ],
+        "criterion": [
+          "gini",
+          "entropy"
+        ],
+        "class_weight": [
+          null,
+          "balanced"
+        ]
+      }
+    },
+    "KNN": {
+      "search": "random",
+      "param_grid": {
+        "n_neighbors": [
+          3,
+          5,
+          11,
+          21,
+          31,
+          51
+        ],
+        "weights": [
+          "uniform",
+          "distance"
+        ],
+        "p": [
+          1,
+          2
+        ]
+      }
+    }
+  },
+  "test_confusion_matrices": {
+    "Logistic Regression": [
+      [
+        3734,
+        1820
+      ],
+      [
+        568,
+        1835
+      ]
+    ],
+    "Decision Tree": [
+      [
+        4843,
+        711
+      ],
+      [
+        1238,
+        1165
+      ]
+    ],
+    "KNN": [
+      [
+        4990,
+        564
+      ],
+      [
+        1437,
+        966
+      ]
+    ]
+  },
+  "leakage_sensitivity": {
+    "base": {
+      "val_roc_auc": 0.7809769823569758,
+      "val_f1": 0.4291688447464715,
+      "test_roc_auc": 0.777702887894753,
+      "test_f1": 0.4226454474302113
+    },
+    "extended": {
+      "val_roc_auc": 0.8182706474262686,
+      "val_f1": 0.5599228357849048,
+      "test_roc_auc": 0.8191174053079431,
+      "test_f1": 0.5546137079195931
+    }
+  }
+}
