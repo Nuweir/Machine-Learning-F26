@@ -5,4 +5,5 @@ seaborn
 scipy
 scikit-learn
 joblib
+xgboost
 pytest

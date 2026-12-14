@@ -21,12 +21,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from sklearn.base import clone  # noqa: E402
-from sklearn.cluster import KMeans  # noqa: E402
-from sklearn.dummy import DummyClassifier, DummyRegressor  # noqa: E402
-from sklearn.linear_model import (  # noqa: E402
-    LinearRegression,
-    LogisticRegression,
+from sklearn.cluster import (  # noqa: E402
+    DBSCAN,
+    AgglomerativeClustering,
+    KMeans,
 )
+from sklearn.dummy import DummyClassifier, DummyRegressor  # noqa: E402
+from sklearn.ensemble import RandomForestRegressor  # noqa: E402
+from sklearn.linear_model import LinearRegression, LogisticRegression  # noqa: E402
 from sklearn.metrics import (  # noqa: E402
     accuracy_score,
     average_precision_score,
@@ -41,6 +43,7 @@ from sklearn.metrics import (  # noqa: E402
     silhouette_score,
 )
 from sklearn.neighbors import KNeighborsClassifier  # noqa: E402
+from sklearn.tree import DecisionTreeClassifier  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
@@ -97,6 +100,11 @@ def classification_models(skip_knn=False):
             KNeighborsClassifier(n_jobs=-1),
             (),
         ),
+        (
+            "Decision Tree",
+            DecisionTreeClassifier(random_state=42),
+            (),
+        ),
     ]
     if skip_knn:
         models = [m for m in models if not m[0].startswith("KNN")]
@@ -120,11 +128,18 @@ def regression_models():
             LinearRegression(),
             tuple(JUDGMENT_COLUMNS["regression"]),
         ),
+        (
+            "Random Forest (base)",
+            RandomForestRegressor(
+                n_estimators=100, random_state=42, n_jobs=-1
+            ),
+            (),
+        ),
     ]
 
 
 def clustering_models():
-    return [
+    models = [
         (
             f"KMeans (k={k})",
             KMeans(n_clusters=k, n_init=10, random_state=42),
@@ -132,6 +147,21 @@ def clustering_models():
         )
         for k in range(2, 9)
     ]
+    models.extend(
+        [
+            (
+                "Agglomerative (k=3)",
+                AgglomerativeClustering(n_clusters=3),
+                (),
+            ),
+            (
+                "DBSCAN",
+                DBSCAN(eps=0.5, min_samples=5, n_jobs=-1),
+                (),
+            ),
+        ]
+    )
+    return models
 
 
 # ============================================================================
@@ -224,13 +254,20 @@ def evaluate_regression(
 def evaluate_clustering(records, X_full):
     for name, estimator, _ in clustering_models():
         pipeline = build_model_pipeline("clustering", clone(estimator))
-        pipeline.fit(X_full)
+        X_fit = X_full
+        if isinstance(estimator, AgglomerativeClustering):
+            rng = np.random.default_rng(42)
+            idx = rng.choice(
+                len(X_full), size=min(5000, len(X_full)), replace=False
+            )
+            X_fit = X_full.iloc[idx]
+        pipeline.fit(X_fit)
         model = pipeline.named_steps["model"]
         preprocessor = pipeline.named_steps["preprocessor"]
         print(f"[clustering] trained {name}")
 
         labels = model.labels_
-        transformed = preprocessor.transform(X_full)
+        transformed = preprocessor.transform(X_fit)
         n_labels = len(np.unique(labels))
 
         if n_labels > 1:
@@ -245,13 +282,14 @@ def evaluate_clustering(records, X_full):
             silhouette = np.nan
             davies_bouldin = np.nan
 
-        sizes = np.bincount(labels, minlength=model.n_clusters)
+        _, counts = np.unique(labels, return_counts=True)
+        inertia = getattr(model, "inertia_", np.nan)
 
         metrics = {
             "silhouette": silhouette,
             "davies_bouldin": davies_bouldin,
-            "min_cluster_size": int(sizes.min()),
-            "inertia": model.inertia_,
+            "min_cluster_size": int(counts.min()),
+            "inertia": inertia,
         }
 
         for metric, value in metrics.items():

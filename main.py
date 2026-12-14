@@ -7,9 +7,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 TASK_MODELS = {
-    "regression": ("linear_regression",),
-    "classification": ("logistic_regression", "knn"),
-    "clustering": ("kmeans",),
+    "regression": (
+        "linear_regression",
+        "random_forest",
+        "xgboost",
+    ),
+    "classification": ("logistic_regression", "knn", "decision_tree"),
+    "clustering": ("kmeans", "agglomerative", "dbscan"),
 }
 
 
@@ -57,6 +61,22 @@ def run_train(args):
             )
 
             train_base_Linear_Regression(args.name, extended=args.extended)
+        elif model == "random_forest":
+            from src.Regression.random_forest_regressor import (
+                train_base_Random_Forest_Regressor,
+            )
+
+            train_base_Random_Forest_Regressor(
+                args.name, extended=args.extended
+            )
+        elif model == "xgboost":
+            from src.Regression.xgboost_regressor import (
+                train_base_XGBoost_Regressor,
+            )
+
+            train_base_XGBoost_Regressor(
+                args.name, extended=args.extended
+            )
     elif args.task == "classification":
         if model == "logistic_regression":
             from src.Classification.logistic_regression import (
@@ -68,10 +88,27 @@ def run_train(args):
             from src.Classification.KNN import train_base_KNN
 
             train_base_KNN(args.name)
-    elif args.task == "clustering":
-        from src.Clustering.Kmeans import train_base_KMeans
+        elif model == "decision_tree":
+            from src.Classification.decision_tree import (
+                train_base_Decision_Tree,
+            )
 
-        train_base_KMeans(args.name)
+            train_base_Decision_Tree(args.name, extended=args.extended)
+    elif args.task == "clustering":
+        if model == "kmeans":
+            from src.Clustering.Kmeans import train_base_KMeans
+
+            train_base_KMeans(args.name)
+        elif model == "agglomerative":
+            from src.Clustering.agglomerative import (
+                train_base_Agglomerative,
+            )
+
+            train_base_Agglomerative(args.name)
+        elif model == "dbscan":
+            from src.Clustering.dbscan import train_base_DBSCAN
+
+            train_base_DBSCAN(args.name)
 
 
 def run_predict(args):
@@ -87,6 +124,30 @@ def run_predict(args):
                 args.name,
                 args.data,
                 "lr",
+                ROOT / "artifacts",
+                ROOT / "data",
+            )
+        elif model == "random_forest":
+            from src.Regression.general_regression_functions import (
+                predict_with_regression,
+            )
+
+            predict_with_regression(
+                args.name,
+                args.data,
+                "rf",
+                ROOT / "artifacts",
+                ROOT / "data",
+            )
+        elif model == "xgboost":
+            from src.Regression.general_regression_functions import (
+                predict_with_regression,
+            )
+
+            predict_with_regression(
+                args.name,
+                args.data,
+                "xgb",
                 ROOT / "artifacts",
                 ROOT / "data",
             )
@@ -115,18 +176,35 @@ def run_predict(args):
                 ROOT / "artifacts",
                 ROOT / "data",
             )
-    elif args.task == "clustering":
-        from src.Clustering.general_clustering_functions import (
-            predict_with_clustering,
-        )
+        elif model == "decision_tree":
+            from src.Classification.general_classification_functions import (
+                predict_with_classification,
+            )
 
-        predict_with_clustering(
-            args.name,
-            args.data,
-            "kmeans",
-            ROOT / "artifacts",
-            ROOT / "data",
-        )
+            predict_with_classification(
+                args.name,
+                args.data,
+                "dt",
+                ROOT / "artifacts",
+                ROOT / "data",
+            )
+    elif args.task == "clustering":
+        if model == "kmeans":
+            from src.Clustering.general_clustering_functions import (
+                predict_with_clustering,
+            )
+
+            predict_with_clustering(
+                args.name,
+                args.data,
+                "kmeans",
+                ROOT / "artifacts",
+                ROOT / "data",
+            )
+        else:
+            raise SystemExit(
+                f"{model} is transductive and does not support prediction"
+            )
 
 
 def main():

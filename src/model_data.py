@@ -17,6 +17,7 @@ from pathlib import Path
 import pandas as pd
 from joblib import load
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import PolynomialFeatures
 
 from src.data.loader import clean, load_and_split, load_raw, sample_weights
 from src.preprocessing.pipeline import (

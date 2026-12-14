@@ -105,4 +105,4 @@ It evaluates every model on the same splits and writes:
 - `outputs/model_comparison.md`
 - `outputs/model_comparison.png`
 
-The comparison covers classification (dummy, logistic regression base/extended, KNN), regression (dummy, linear regression base/extended), and clustering (KMeans for `k=2..8`).
+The comparison covers classification (dummy, logistic regression base/extended, KNN, decision tree), regression (dummy, linear regression base/extended, random forest), and clustering (KMeans for `k=2..8`, agglomerative, DBSCAN).

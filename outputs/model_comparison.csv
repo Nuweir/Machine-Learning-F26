@@ -17,6 +17,12 @@ classification,Logistic Regression (extended),validation,recall,0.48294509151414
 classification,Logistic Regression (extended),validation,f1,0.5599228357849048
 classification,Logistic Regression (extended),validation,roc_auc,0.8182706474262686
 classification,Logistic Regression (extended),validation,pr_auc,0.6474351097995634
+classification,Decision Tree,validation,accuracy,0.7280382053537765
+classification,Decision Tree,validation,precision,0.550125313283208
+classification,Decision Tree,validation,recall,0.5478369384359401
+classification,Decision Tree,validation,f1,0.5489787411421425
+classification,Decision Tree,validation,roc_auc,0.6784005542716038
+classification,Decision Tree,validation,pr_auc,0.4407045360219183
 regression,Dummy (mean),validation,mae,30.228349005529456
 regression,Dummy (mean),validation,rmse,39.150189702675995
 regression,Dummy (mean),validation,r2,-3.4249570850519717e-06
@@ -26,31 +32,42 @@ regression,Linear Regression (base),validation,r2,0.6380044637776068
 regression,Linear Regression (extended),validation,mae,17.4543325053799
 regression,Linear Regression (extended),validation,rmse,23.552527600602364
 regression,Linear Regression (extended),validation,r2,0.6380831621833474
+regression,Random Forest (base),validation,mae,8.256435422043932
+regression,Random Forest (base),validation,rmse,15.069398855760362
+regression,Random Forest (base),validation,r2,0.8518418311656177
 clustering,KMeans (k=2),full,silhouette,0.16600905405199123
 clustering,KMeans (k=2),full,davies_bouldin,2.1800288971878032
 clustering,KMeans (k=2),full,min_cluster_size,17176.0
-clustering,KMeans (k=2),full,inertia,152171.33476679813
+clustering,KMeans (k=2),full,inertia,152171.3347667981
 clustering,KMeans (k=3),full,silhouette,0.15751488981301653
 clustering,KMeans (k=3),full,davies_bouldin,1.8393747449469693
 clustering,KMeans (k=3),full,min_cluster_size,12983.0
-clustering,KMeans (k=3),full,inertia,131184.3211704222
+clustering,KMeans (k=3),full,inertia,131184.3211704224
 clustering,KMeans (k=4),full,silhouette,0.15492748443762094
 clustering,KMeans (k=4),full,davies_bouldin,1.7008217089880031
 clustering,KMeans (k=4),full,min_cluster_size,8645.0
-clustering,KMeans (k=4),full,inertia,119412.03911116577
+clustering,KMeans (k=4),full,inertia,119412.03911116614
 clustering,KMeans (k=5),full,silhouette,0.14872157392183222
 clustering,KMeans (k=5),full,davies_bouldin,1.7330283014805612
 clustering,KMeans (k=5),full,min_cluster_size,6431.0
-clustering,KMeans (k=5),full,inertia,109743.69091121611
+clustering,KMeans (k=5),full,inertia,109743.69091121608
 clustering,KMeans (k=6),full,silhouette,0.16146699095666428
 clustering,KMeans (k=6),full,davies_bouldin,1.7092196590825244
 clustering,KMeans (k=6),full,min_cluster_size,5190.0
-clustering,KMeans (k=6),full,inertia,103199.19891512486
+clustering,KMeans (k=6),full,inertia,103199.19891512503
 clustering,KMeans (k=7),full,silhouette,0.15869775166250757
 clustering,KMeans (k=7),full,davies_bouldin,1.6757946838099655
 clustering,KMeans (k=7),full,min_cluster_size,2103.0
-clustering,KMeans (k=7),full,inertia,97172.90056922226
+clustering,KMeans (k=7),full,inertia,97172.90056922236
 clustering,KMeans (k=8),full,silhouette,0.15824746831323028
 clustering,KMeans (k=8),full,davies_bouldin,1.5913922154553302
 clustering,KMeans (k=8),full,min_cluster_size,2086.0
-clustering,KMeans (k=8),full,inertia,93017.83510077305
+clustering,KMeans (k=8),full,inertia,93017.83510077307
+clustering,Agglomerative (k=3),full,silhouette,0.10912240096262231
+clustering,Agglomerative (k=3),full,davies_bouldin,2.255256558266778
+clustering,Agglomerative (k=3),full,min_cluster_size,655.0
+clustering,Agglomerative (k=3),full,inertia,
+clustering,DBSCAN,full,silhouette,-0.10849816271936222
+clustering,DBSCAN,full,davies_bouldin,1.4958672014709629
+clustering,DBSCAN,full,min_cluster_size,4.0
+clustering,DBSCAN,full,inertia,
