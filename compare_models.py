@@ -26,7 +26,6 @@ from sklearn.dummy import DummyClassifier, DummyRegressor  # noqa: E402
 from sklearn.linear_model import (  # noqa: E402
     LinearRegression,
     LogisticRegression,
-    SGDRegressor,
 )
 from sklearn.metrics import (  # noqa: E402
     accuracy_score,
@@ -120,11 +119,6 @@ def regression_models():
             "Linear Regression (extended)",
             LinearRegression(),
             tuple(JUDGMENT_COLUMNS["regression"]),
-        ),
-        (
-            "SGD Regressor",
-            SGDRegressor(random_state=42),
-            (),
         ),
     ]
 

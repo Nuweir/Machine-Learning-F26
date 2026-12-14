@@ -26,9 +26,6 @@ regression,Linear Regression (base),validation,r2,0.6380044637776068
 regression,Linear Regression (extended),validation,mae,17.4543325053799
 regression,Linear Regression (extended),validation,rmse,23.552527600602364
 regression,Linear Regression (extended),validation,r2,0.6380831621833474
-regression,SGD Regressor,validation,mae,17.480890163990505
-regression,SGD Regressor,validation,rmse,23.62487328612326
-regression,SGD Regressor,validation,r2,0.6358563663859207
 clustering,KMeans (k=2),full,silhouette,0.16600905405199123
 clustering,KMeans (k=2),full,davies_bouldin,2.1800288971878032
 clustering,KMeans (k=2),full,min_cluster_size,17176.0

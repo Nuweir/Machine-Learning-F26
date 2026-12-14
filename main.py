@@ -7,7 +7,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 TASK_MODELS = {
-    "regression": ("linear_regression", "sgd"),
+    "regression": ("linear_regression",),
     "classification": ("logistic_regression", "knn"),
     "clustering": ("kmeans",),
 }
@@ -57,10 +57,6 @@ def run_train(args):
             )
 
             train_base_Linear_Regression(args.name, extended=args.extended)
-        elif model == "sgd":
-            from src.Regression.sgd_regressor import train_base_SGD_Regressor
-
-            train_base_SGD_Regressor(args.name)
     elif args.task == "classification":
         if model == "logistic_regression":
             from src.Classification.logistic_regression import (
@@ -83,32 +79,54 @@ def run_predict(args):
 
     if args.task == "regression":
         if model == "linear_regression":
-            from src.Regression.linear_regression import (
-                predict_with_Linear_Regression,
+            from src.Regression.general_regression_functions import (
+                predict_with_regression,
             )
 
-            predict_with_Linear_Regression(args.name, args.data)
-        elif model == "sgd":
-            from src.Regression.sgd_regressor import (
-                predict_with_SGD_Regressor,
+            predict_with_regression(
+                args.name,
+                args.data,
+                "lr",
+                ROOT / "artifacts",
+                ROOT / "data",
             )
-
-            predict_with_SGD_Regressor(args.name, args.data)
     elif args.task == "classification":
         if model == "logistic_regression":
-            from src.Classification.logistic_regression import (
-                predict_with_Logistic_Regression,
+            from src.Classification.general_classification_functions import (
+                predict_with_classification,
             )
 
-            predict_with_Logistic_Regression(args.name, args.data)
+            predict_with_classification(
+                args.name,
+                args.data,
+                "logreg",
+                ROOT / "artifacts",
+                ROOT / "data",
+            )
         elif model == "knn":
-            from src.Classification.KNN import predict_with_KNN
+            from src.Classification.general_classification_functions import (
+                predict_with_classification,
+            )
 
-            predict_with_KNN(args.name, args.data)
+            predict_with_classification(
+                args.name,
+                args.data,
+                "knn",
+                ROOT / "artifacts",
+                ROOT / "data",
+            )
     elif args.task == "clustering":
-        from src.Clustering.Kmeans import predict_with_KMeans
+        from src.Clustering.general_clustering_functions import (
+            predict_with_clustering,
+        )
 
-        predict_with_KMeans(args.name, args.data)
+        predict_with_clustering(
+            args.name,
+            args.data,
+            "kmeans",
+            ROOT / "artifacts",
+            ROOT / "data",
+        )
 
 
 def main():

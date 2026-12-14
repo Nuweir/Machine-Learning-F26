@@ -23,7 +23,6 @@ The preprocessing pipeline is fitted on the training split only.
 | Dummy (mean) | 30.2283 | 39.1502 | -0.0000 |
 | Linear Regression (base) | 17.4561 | 23.5551 | 0.6380 |
 | Linear Regression (extended) | 17.4543 | 23.5525 | 0.6381 |
-| SGD Regressor | 17.4809 | 23.6249 | 0.6359 |
 
 ## Clustering
 

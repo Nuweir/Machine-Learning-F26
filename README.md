@@ -58,13 +58,20 @@ bash AT_models/sweep.sh
 Or from Python:
 
 ```python
+from pathlib import Path
+
+from src.Regression.general_regression_functions import (
+    predict_with_regression,
+)
 from src.Regression.linear_regression import (
     train_base_Linear_Regression,
-    predict_with_Linear_Regression,
 )
 
+ROOT = Path.cwd()
 train_base_Linear_Regression("A")
-predict_with_Linear_Regression("A", "test")
+predict_with_regression(
+    "A", "test", "lr", ROOT / "artifacts", ROOT / "data"
+)
 ```
 
 ## How much data is used for training?
@@ -98,4 +105,4 @@ It evaluates every model on the same splits and writes:
 - `outputs/model_comparison.md`
 - `outputs/model_comparison.png`
 
-The comparison covers classification (dummy, logistic regression base/extended, KNN), regression (dummy, linear regression base/extended, SGD), and clustering (KMeans for `k=2..8`).
+The comparison covers classification (dummy, logistic regression base/extended, KNN), regression (dummy, linear regression base/extended), and clustering (KMeans for `k=2..8`).
