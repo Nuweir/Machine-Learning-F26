@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
 from sklearn.pipeline import Pipeline
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
 from src.preprocessing.pipeline import build_preprocessor
 
@@ -89,4 +90,58 @@ def pca_variance_report(
             "explained_variance_ratio": explained,
             "cumulative_explained_variance": cumulative,
         }
+    )
+
+
+def build_lda_model_pipeline(
+    task,
+    estimator,
+    n_components=1,
+    include_judgment=(),
+):
+    """
+    Build a classification pipeline using LDA before the estimator.
+
+    LDA is supervised, so it learns its components using both X and y
+    during pipeline fitting.
+
+    Parameters:
+    task : str
+        Must be "classification".
+    estimator : sklearn estimator
+        Classification model to train after LDA.
+    n_components : int
+        Number of LDA components. For binary classification,
+        the maximum is 1.
+    include_judgment : tuple
+        Optional extra columns forwarded to the preprocessor.
+
+    Returns
+    sklearn.pipeline.Pipeline
+        An unfitted pipeline.
+    """
+    if task != "classification":
+        raise ValueError("LDA pipeline currently supports classification only.")
+
+    if n_components != 1:
+        raise ValueError("For binary classification, LDA supports only 1 component.")
+
+    return Pipeline(
+        [
+            (
+                "preprocessor",
+                build_preprocessor(
+                    task,
+                    include_judgment=include_judgment,
+                ),
+            ),
+            (
+                "lda",
+                LinearDiscriminantAnalysis(
+                    n_components=n_components,
+                    solver="svd",
+                ),
+            ),
+            ("model", estimator),
+        ]
     )

@@ -1,4 +1,3 @@
-
 import sys
 from pathlib import Path
 
@@ -16,7 +15,9 @@ from src.dimensionality_reduction import (
     build_pca_model_pipeline,
     pca_variance_report,
 )
-
+from src.dimensionality_reduction import (
+    build_lda_model_pipeline,
+)
 
 pytestmark = pytest.mark.skipif(
     not DATA_PATH.exists(),
@@ -148,9 +149,7 @@ def test_pca_reduces_feature_dimensions(splits):
 
     pipeline.fit(X_train, y_train)
 
-    prepared = pipeline.named_steps[
-        "preprocessor"
-    ].transform(X_train)
+    prepared = pipeline.named_steps["preprocessor"].transform(X_train)
 
     pca = pipeline.named_steps["pca"]
 
@@ -182,14 +181,10 @@ def test_pca_variance_report_is_valid(splits, task):
         "cumulative_explained_variance",
     ]
 
-    assert report["component"].tolist() == list(
-        range(1, len(report) + 1)
-    )
+    assert report["component"].tolist() == list(range(1, len(report) + 1))
 
     explained = report["explained_variance_ratio"].to_numpy()
-    cumulative = report[
-        "cumulative_explained_variance"
-    ].to_numpy()
+    cumulative = report["cumulative_explained_variance"].to_numpy()
 
     assert np.isfinite(explained).all()
     assert np.isfinite(cumulative).all()
@@ -227,12 +222,123 @@ def test_pca_variance_report_retains_at_least_95_percent(
         task,
     )
 
-    components_for_95 = report[
-        report["cumulative_explained_variance"] >= 0.95
-    ]
+    components_for_95 = report[report["cumulative_explained_variance"] >= 0.95]
 
     assert not components_for_95.empty
 
     first_95 = components_for_95.iloc[0]
 
     assert first_95["cumulative_explained_variance"] >= 0.95
+
+
+def test_lda_pipeline_has_correct_structure():
+    estimator = LogisticRegression(
+        max_iter=1000,
+        random_state=42,
+    )
+
+    pipeline = build_lda_model_pipeline(
+        task="classification",
+        estimator=estimator,
+    )
+
+    assert list(pipeline.named_steps.keys()) == [
+        "preprocessor",
+        "lda",
+        "model",
+    ]
+
+    # LDA should not be fitted when the pipeline is created.
+    assert not hasattr(
+        pipeline.named_steps["lda"],
+        "scalings_",
+    )
+
+
+def test_lda_pipeline_fits_and_predicts(splits):
+    X_train, y_train = _get_training_data(
+        splits,
+        "classification",
+        sample_size=800,
+    )
+
+    val = filter_for_task(splits[1], "classification")
+
+    if len(val) > 150:
+        val = val.sample(
+            n=150,
+            random_state=42,
+        )
+
+    X_val, _ = make_xy(val, "classification")
+
+    pipeline = build_lda_model_pipeline(
+        task="classification",
+        estimator=LogisticRegression(
+            max_iter=1000,
+            random_state=42,
+        ),
+    )
+
+    pipeline.fit(X_train, y_train)
+
+    predictions = pipeline.predict(X_val)
+
+    assert len(predictions) == len(X_val)
+    assert np.isfinite(predictions).all()
+
+    # LDA should be fitted after pipeline.fit().
+    lda = pipeline.named_steps["lda"]
+
+    assert hasattr(lda, "scalings_")
+    assert lda.n_components == 1
+
+
+def test_lda_produces_one_component(splits):
+    X_train, y_train = _get_training_data(
+        splits,
+        "classification",
+        sample_size=800,
+    )
+
+    pipeline = build_lda_model_pipeline(
+        task="classification",
+        estimator=LogisticRegression(
+            max_iter=1000,
+            random_state=42,
+        ),
+    )
+
+    pipeline.fit(X_train, y_train)
+
+    prepared = pipeline.named_steps["preprocessor"].transform(X_train)
+
+    transformed = pipeline.named_steps["lda"].transform(prepared)
+
+    assert transformed.ndim == 2
+    assert transformed.shape[1] == 1
+
+
+@pytest.mark.parametrize(
+    "task",
+    ["regression", "clustering", "invalid"],
+)
+def test_lda_rejects_unsupported_tasks(task):
+    with pytest.raises(ValueError):
+        build_lda_model_pipeline(
+            task=task,
+            estimator=LogisticRegression(),
+        )
+
+
+@pytest.mark.parametrize(
+    "n_components",
+    [0, 2, -1],
+)
+def test_lda_rejects_invalid_component_count(n_components):
+    with pytest.raises(ValueError):
+        build_lda_model_pipeline(
+            task="classification",
+            estimator=LogisticRegression(),
+            n_components=n_components,
+        )

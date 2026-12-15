@@ -1,8 +1,10 @@
-
-"""Compare selected baseline models with original and PCA features.
+"""Compare baseline models using original, PCA, and LDA features.
 
 All comparisons use the same training and validation splits.
 The test set is reserved for final evaluation.
+
+PCA is evaluated for regression and classification.
+LDA is evaluated for classification using Logistic Regression.
 """
 
 from pathlib import Path
@@ -25,6 +27,7 @@ from xgboost import XGBRegressor
 
 from src.dimensionality_reduction import (
     build_pca_model_pipeline,
+    build_lda_model_pipeline,
     pca_variance_report,
 )
 from src.model_data import build_model_pipeline, prepare_splits
@@ -32,6 +35,7 @@ from src.model_data import build_model_pipeline, prepare_splits
 
 RANDOM_STATE = 42
 PCA_VARIANCE = 0.95
+LDA_COMPONENTS = 1
 
 
 def get_models():
@@ -90,7 +94,7 @@ def run_experiments():
         X_train, y_train, _ = train_data
         X_val, y_val, _ = val_data
 
-        # Calculate explained variance using training data only.
+        # Calculate PCA explained variance using training data only.
         variance_report = pca_variance_report(X_train, task)
 
         variance_path = output_dir / f"pca_variance_{task}.csv"
@@ -114,9 +118,18 @@ def run_experiments():
 
         for model_name, estimator in get_models()[task].items():
 
-            for representation in ("original", "pca"):
+            # All existing models are compared using original and PCA.
+            representations = ["original", "pca"]
 
-                # Give every experiment a fresh estimator.
+            # Add LDA only for Logistic Regression classification.
+            if (
+                task == "classification"
+                and model_name == "Logistic Regression"
+            ):
+                representations.append("lda")
+
+            for representation in representations:
+
                 current_estimator = clone(estimator)
 
                 if representation == "original":
@@ -124,17 +137,26 @@ def run_experiments():
                         task,
                         current_estimator,
                     )
-                else:
+
+                elif representation == "pca":
                     pipeline = build_pca_model_pipeline(
                         task,
                         current_estimator,
                         n_components=PCA_VARIANCE,
                     )
 
-                # Fit only on the training split.
+                else:
+                    pipeline = build_lda_model_pipeline(
+                        task,
+                        current_estimator,
+                        n_components=LDA_COMPONENTS,
+                    )
+
+                # Fit preprocessing and dimensionality reduction
+                # using training data only.
                 pipeline.fit(X_train, y_train)
 
-                # Evaluate on the validation split.
+                # Evaluate using the same validation split.
                 predictions = pipeline.predict(X_val)
 
                 if task == "regression":
@@ -166,6 +188,11 @@ def run_experiments():
                             if representation == "pca"
                             else np.nan
                         ),
+                        "lda_components": (
+                            LDA_COMPONENTS
+                            if representation == "lda"
+                            else np.nan
+                        ),
                         **metrics,
                     }
                 )
@@ -177,8 +204,10 @@ def run_experiments():
 
     results_df = pd.DataFrame(results)
 
-    # This overwrites the previous PCA results, removing the old SGD rows.
-    output_path = output_dir / "pca_experiment_results.csv"
+    # Save the combined PCA and LDA experiment results separately.
+    output_path = (
+        output_dir / "dimensionality_reduction_experiment_results.csv"
+    )
     results_df.to_csv(output_path, index=False)
 
     print("\n" + "=" * 60)
