@@ -6,4 +6,5 @@ scipy
 scikit-learn
 joblib
 xgboost
+optuna
 pytest
