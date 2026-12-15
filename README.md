@@ -16,6 +16,9 @@ _____
 | Ahmed Tamer Mohamed          | 24P0179 | 24P0179             |
 | Eyad Wael Swelam             | 24P0137 | EyadUser            |
 
+note :
+-username "Auipp" (24P0310) was changed to "Nuweir" after MS1 submission. 
+-Yahia Sameh (23P0311) withdrew the course post-MS1-Submission
 ## CLI Usage
 
 ```bash
