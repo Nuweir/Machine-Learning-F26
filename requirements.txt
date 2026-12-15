@@ -4,5 +4,7 @@ matplotlib
 seaborn
 scipy
 scikit-learn
+xgboost
+optuna
 joblib
 pytest
