@@ -48,7 +48,7 @@ def plot_k_distance(Z, best, path):
     ax.plot(np.linspace(0, 100, len(Z)), farthest, color="#257de0", label=f"k = {k}")
     ax.axhline(best["eps"], color="#666666", linestyle="--", label=f"selected eps = {best['eps']}")
     ax.set(
-        title=f"DBSCAN ({len(Z):,} bookings): k-distance plot for choosing eps",
+        title=f"DBSCAN ({len(Z):,} bookings): k-distance plot",
         xlabel="Bookings sorted by distance (%)",
         ylabel=f"Distance to neighbour number {k}",
         ylim=(0, 3),

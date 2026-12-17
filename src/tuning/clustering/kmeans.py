@@ -40,7 +40,7 @@ def plot_selection(scores_per_setting, best, n_rows, path):
     same_n_init = scores_per_setting["n_init"] == best["n_init"]
     rows = scores_per_setting[same_init & same_n_init]
     titles = {
-        "inertia": "Inertia (look for the bend)",
+        "inertia": "Inertia (no clear bend)",
         "silhouette": "Silhouette (higher is better)",
         "davies_bouldin": "Davies-Bouldin (lower is better)",
     }
