@@ -28,7 +28,31 @@ python main.py test --fast
 python main.py train --task regression
 python main.py train --task classification
 python main.py train --task clustering
-python main.py predict --task regression
+python main.py predictions_file --task regression
+```
+
+### App commands (tuned models)
+
+These read what is already saved in `artifacts/` and `outputs/`, so nothing is retrained:
+
+```bash
+python main.py analyze                      # dataset summary
+python main.py results                      # baseline and tuned test scores for every task
+python main.py cluster --model kmeans       # what each cluster looks like
+python main.py predictions_single --arrival 2017-07-15 --adults 2 --children 1 --segment Direct
+```
+
+`predictions_single` predicts the price (ADR), the cancellation risk and the cluster of one booking. Every field has a default; `python main.py predictions_single --help` lists them.
+
+`.joblib` files are not in the repository. To create the ones the app needs, then the cluster tables and maps:
+
+```bash
+python main.py tune --task regression
+python main.py tune --task classification
+python main.py tune --task clustering --model kmeans
+python main.py tune --task clustering --model dbscan
+python main.py tune --task clustering --model agglomerative --full   # ~22 GB RAM
+python -m src.tuning.clustering.report
 ```
 
 ## Models and preprocessing
