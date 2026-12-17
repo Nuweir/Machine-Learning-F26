@@ -1,21 +1,28 @@
 """Shared steps for tuning every clustering algorithm.
 
 load_data -> grid_search (calls fit_and_score for each setting) -> select_best
+-> compare_with_baseline -> save_results
 
 IsCanceled is never used: the preprocessor keeps only CLUSTERING_FEATURES.
 """
 
 import math
 import time
+from pathlib import Path
 
 import numpy as np
 import optuna
 import pandas as pd
+from joblib import dump
 from sklearn.metrics import davies_bouldin_score, silhouette_score
+from sklearn.pipeline import Pipeline
 
 from src.model_data import prepare_clustering_data
 from src.preprocessing.pipeline import build_preprocessor
 
+ROOT = Path(__file__).resolve().parents[3]
+OUTPUT_DIR = ROOT / "outputs"
+ARTIFACT_DIR = ROOT / "artifacts"
 RANDOM_STATE = 42
 
 # Silhouette compares every pair of rows, so it is measured on a fixed sample.
@@ -109,3 +116,26 @@ def select_best(scores_per_setting, space):
         ["rounded", "davies_bouldin"], ascending=[False, True], kind="stable"
     )
     return ranked[list(space)].astype(object).iloc[0].to_dict()
+
+
+def compare_with_baseline(build_model, baseline, best, Z):
+    """Train the baseline and the winner; return the winner and both scores."""
+    rows = []
+    for variant, params in (("baseline", baseline), ("tuned", best)):
+        model, scores = fit_and_score(build_model, params, Z)
+        settings = ", ".join(f"{name}={value}" for name, value in params.items())
+        rows.append({"variant": variant, "settings": settings, "bookings": len(Z), **scores})
+    comparison = pd.DataFrame(rows)
+    columns = ["variant", "settings", "silhouette", "davies_bouldin", "n_clusters_found"]
+    print(comparison[columns].round(3).to_string(index=False))
+    return model, comparison
+
+
+def save_results(name, scores_per_setting, comparison, preprocessor, model):
+    """Save the score tables, and the winner together with its preprocessor."""
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    ARTIFACT_DIR.mkdir(exist_ok=True)
+    scores_per_setting.to_csv(OUTPUT_DIR / f"clustering_{name}_all_settings.csv", index=False)
+    comparison.to_csv(OUTPUT_DIR / f"clustering_{name}_baseline_vs_tuned.csv", index=False)
+    pipeline = Pipeline([("preprocessor", preprocessor), ("model", model)])
+    dump(pipeline, ARTIFACT_DIR / f"tuned_{name}.joblib")

@@ -10,7 +10,6 @@ its best number of clusters changes with the rows that happen to be drawn.
 import argparse
 import tempfile
 from functools import partial
-from pathlib import Path
 
 import matplotlib
 
@@ -23,14 +22,14 @@ from sklearn.cluster import AgglomerativeClustering
 
 from src.tuning.clustering.common import (
     MAX_CLUSTERS,
-    fit_and_score,
+    OUTPUT_DIR,
+    compare_with_baseline,
     grid_search,
     load_data,
     sample_rows,
+    save_results,
     select_best,
 )
-
-OUTPUT_DIR = Path(__file__).resolve().parents[3] / "outputs"
 
 # Needs the distance between every pair of bookings: 0.1 GB for this sample,
 # but 11 GB for all 52,319 bookings (and SciPy makes a working copy).
@@ -101,7 +100,7 @@ def plot_dendrogram(Z, best, path):
 
 
 def main(full=False):
-    _, Z, _ = load_data()
+    _, Z, preprocessor = load_data()
     if not full:
         Z = Z[sample_rows(len(Z), SAMPLE_ROWS)]
 
@@ -112,20 +111,16 @@ def main(full=False):
         # The library handles creating the 3 different trees (one for each linkage hyperparameter) for us
         build_cached = partial(build_model, memory=folder)
         scores_per_setting = grid_search(build_cached, SPACE, Z)
-        best = select_best(scores_per_setting, SPACE)
+    best = select_best(scores_per_setting, SPACE)
 
-        for name, params in (("baseline", BASELINE), ("tuned", best)):
-            _, scores = fit_and_score(build_cached, params, Z)
-            print(
-                f"{name}: {params} silhouette={scores['silhouette']:.3f} "
-                f"davies_bouldin={scores['davies_bouldin']:.3f}"
-            )
+    # Not cached, so the reported training times are real.
+    model, comparison = compare_with_baseline(build_model, BASELINE, best, Z)
+    if full:
+        save_results("agglomerative", scores_per_setting, comparison, preprocessor, model)
 
-    OUTPUT_DIR.mkdir(exist_ok=True)
     prefix = f"clustering_agglomerative_{'full' if full else 'sample'}"
     plot_selection(scores_per_setting, best, len(Z), OUTPUT_DIR / f"{prefix}_selection.png")
     plot_dendrogram(Z, best, OUTPUT_DIR / f"{prefix}_dendrogram.png")
-    return scores_per_setting, best
 
 
 if __name__ == "__main__":

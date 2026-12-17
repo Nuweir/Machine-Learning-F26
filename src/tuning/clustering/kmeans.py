@@ -3,8 +3,6 @@
     python -m src.tuning.clustering.kmeans
 """
 
-from pathlib import Path
-
 import matplotlib
 
 # "Agg" is Matplotlib's file-only drawing engine (no window).
@@ -15,14 +13,14 @@ from sklearn.cluster import KMeans
 
 from src.tuning.clustering.common import (
     MAX_CLUSTERS,
+    OUTPUT_DIR,
     RANDOM_STATE,
-    fit_and_score,
+    compare_with_baseline,
     grid_search,
     load_data,
+    save_results,
     select_best,
 )
-
-OUTPUT_DIR = Path(__file__).resolve().parents[3] / "outputs"
 
 BASELINE = {"n_clusters": 8, "init": "k-means++", "n_init": 10}
 SPACE = {
@@ -60,20 +58,13 @@ def plot_selection(scores_per_setting, best, n_rows, path):
 
 
 def main():
-    _, Z, _ = load_data()
+    _, Z, preprocessor = load_data()
     scores_per_setting = grid_search(build_model, SPACE, Z)
     best = select_best(scores_per_setting, SPACE)
 
-    for name, params in (("baseline", BASELINE), ("tuned", best)):
-        _, scores = fit_and_score(build_model, params, Z)
-        print(
-            f"{name}: {params} silhouette={scores['silhouette']:.3f} "
-            f"davies_bouldin={scores['davies_bouldin']:.3f}"
-        )
-
-    OUTPUT_DIR.mkdir(exist_ok=True)
+    model, comparison = compare_with_baseline(build_model, BASELINE, best, Z)
+    save_results("kmeans", scores_per_setting, comparison, preprocessor, model)
     plot_selection(scores_per_setting, best, len(Z), OUTPUT_DIR / "clustering_kmeans_full_selection.png")
-    return scores_per_setting, best
 
 
 if __name__ == "__main__":
