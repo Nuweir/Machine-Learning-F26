@@ -3,6 +3,7 @@
 import argparse
 import sys
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 import pandas as pd
@@ -80,13 +81,22 @@ def run(*, cv=5, trials=8, seed=42, output_dir=None):
     }
     records = []
     fitted = {}
+    fit_times = {}
     for label, estimator in models.items():
         pipeline = build_model_pipeline("regression", estimator)
+        start = perf_counter()
         pipeline.fit(X_train, y_train)
+        fit_times[label] = perf_counter() - start
         fitted[label] = pipeline
         for split, X, y in (("validation", X_val, y_val), ("test", X_test, y_test)):
             records.extend(
-                {"model": label, "split": split, "metric": k, "value": float(v)}
+                {
+                    "model": label,
+                    "split": split,
+                    "metric": k,
+                    "value": float(v),
+                    "training_time_seconds": fit_times[label],
+                }
                 for k, v in _metrics(y, pipeline.predict(X)).items()
             )
 
@@ -97,7 +107,10 @@ def run(*, cv=5, trials=8, seed=42, output_dir=None):
     study.trials_dataframe().to_csv(
         output_dir / "xgboost_optuna_trials.csv", index=False
     )
-    dump(fitted["XGBoost Optuna"], output_dir / "xgboost_optuna.joblib")
+    artifact_path = ROOT / "artifacts" / "best_regression_model.joblib"
+    artifact_path.parent.mkdir(parents=True, exist_ok=True)
+    dump(fitted["XGBoost Optuna"], artifact_path)
+    print(f"Saved tuned XGBoost pipeline: {artifact_path}")
     print(f"Best CV RMSE: {study.best_value:.4f}; params={study.best_params}")
     print(results.to_string(index=False))
     return results, study

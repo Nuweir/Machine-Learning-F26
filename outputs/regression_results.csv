@@ -1,0 +1,19 @@
+Model,Split,MAE,MSE,RMSE,R2,Training time (seconds),Hyperparameters
+Linear Regression baseline,Validation,17.456099182193814,554.8421799501654,23.5550881966119,0.6380044637776068,1.69,{}
+Linear Regression baseline,Final test,17.902884812527894,568.9705974947304,23.853104567219976,0.6244903290651682,1.69,{}
+Linear Regression Optuna,Validation,17.456099182193814,554.8421799501654,23.5550881966119,0.6380044637776068,1.778,"{""fit_intercept"": true, ""positive"": false}"
+Linear Regression Optuna,Final test,17.902884812527894,568.9705974947304,23.853104567219976,0.6244903290651682,1.778,"{""fit_intercept"": true, ""positive"": false}"
+Linear Regression GridSearchCV,Validation,17.456099182193814,554.8421799501654,23.5550881966119,0.6380044637776068,1.737,"{""fit_intercept"": true, ""positive"": false}"
+Linear Regression GridSearchCV,Final test,17.902884812527894,568.9705974947304,23.853104567219976,0.6244903290651682,1.737,"{""fit_intercept"": true, ""positive"": false}"
+Random Forest baseline,Validation,8.25643542204393,227.0867818739917,15.069398855760362,0.8518418311656177,10.171,"{""n_estimators"": 100}"
+Random Forest baseline,Final test,8.348133559775977,217.8976981410101,14.761358275613057,0.8561917025472554,10.171,"{""n_estimators"": 100}"
+Random Forest Optuna,Validation,8.218247359961207,211.31187893326975,14.53657039790575,0.8621338469049327,12.762,"{""max_depth"": 30, ""max_features"": 0.6831809216468459, ""min_samples_leaf"": 2, ""min_samples_split"": 3, ""n_estimators"": 200}"
+Random Forest Optuna,Final test,8.316747001141822,207.78812386886204,14.414857747090744,0.8628638274776842,12.762,"{""max_depth"": 30, ""max_features"": 0.6831809216468459, ""min_samples_leaf"": 2, ""min_samples_split"": 3, ""n_estimators"": 200}"
+Random Forest GridSearchCV,Validation,8.279921057832668,221.66725731272308,14.888494125086092,0.8553776901369077,16.913,"{""max_depth"": null, ""min_samples_leaf"": 2, ""n_estimators"": 200}"
+Random Forest GridSearchCV,Final test,8.384359930742528,214.6587402369249,14.651236815945776,0.8583293525806495,16.913,"{""max_depth"": null, ""min_samples_leaf"": 2, ""n_estimators"": 200}"
+XGBoost baseline,Validation,9.345202445983887,220.45748901367188,14.847810916551701,0.8561669588088989,3.288,"{""n_estimators"": 100}"
+XGBoost baseline,Final test,9.615012168884277,219.81288146972656,14.826087868002354,0.8549277186393738,3.288,"{""n_estimators"": 100}"
+XGBoost Optuna,Validation,7.6579999923706055,183.63455200195312,13.55118267908573,0.8801913261413574,10.995,"{""colsample_bytree"": 0.6353970008207678, ""learning_rate"": 0.0764136186923332, ""max_depth"": 10, ""min_child_weight"": 2, ""n_estimators"": 500, ""reg_alpha"": 0.01, ""reg_lambda"": 0.001516733, ""subsample"": 0.9687496940092467}"
+XGBoost Optuna,Final test,7.7631635665893555,180.40103149414062,13.431345111124969,0.8809387683868408,10.995,"{""colsample_bytree"": 0.6353970008207678, ""learning_rate"": 0.0764136186923332, ""max_depth"": 10, ""min_child_weight"": 2, ""n_estimators"": 500, ""reg_alpha"": 0.01, ""reg_lambda"": 0.001516733, ""subsample"": 0.9687496940092467}"
+XGBoost GridSearchCV,Validation,8.635197639465332,202.98353576660156,14.24722905573577,0.8675675392150879,4.239,"{""learning_rate"": 0.3, ""max_depth"": 6, ""n_estimators"": 300}"
+XGBoost GridSearchCV,Final test,8.86807632446289,203.63124084472656,14.269941865499192,0.8656072616577148,4.239,"{""learning_rate"": 0.3, ""max_depth"": 6, ""n_estimators"": 300}"
