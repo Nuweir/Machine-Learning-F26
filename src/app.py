@@ -1,4 +1,4 @@
-"""What the app's commands do. main.py only reads the arguments.
+"""What the app does. main.py (commands) and gui.py (web page) both use this.
 
 Everything here uses models and results that are already saved, so nothing
 is retrained.
@@ -90,10 +90,14 @@ def predict_booking(booking, adr=None):
     }
 
 
-def cluster_name(cluster):
+def load_profiles(model):
+    """One row per cluster of the given model."""
     profiles = pd.read_csv(require(OUTPUT_DIR / "clustering_profiles.csv"))
-    match = (profiles["model"] == "KMeans") & (profiles["cluster"] == cluster)
-    return profiles.loc[match, "name"].iloc[0]
+    return profiles[profiles["model"] == model].drop(columns="model")
+
+
+def cluster_name(cluster):
+    return load_profiles("KMeans").set_index("cluster").loc[cluster, "name"]
 
 
 def load_results():
@@ -119,20 +123,32 @@ def load_results():
     }
 
 
-def show(title, table, decimals=3):
-    print(f"\n{title}\n{'-' * len(title)}")
-    print(table.to_string(index=False, float_format=lambda value: f"{value:.{decimals}f}"))
+def selected_model_scores():
+    """Test scores of the two supervised models the app predicts with."""
+    results = load_results()
+    regression = results["Regression (ADR)"].set_index("Model")
+    classification = results["Classification (IsCanceled)"].set_index(["model", "variant"])
+    return {
+        "mae": regression.loc["XGBoost Optuna", "MAE"],
+        "roc_auc": classification.loc[("Decision Tree", "tuned"), "roc_auc"],
+    }
 
 
-def analyze():
+def outside_data_period(arrival):
+    return not date(2015, 7, 1) <= arrival <= date(2017, 8, 31)
+
+
+def summarise_dataset():
+    """Return headline facts, a table by market segment, and missing values."""
     bookings = default_cleaned()
     nights = bookings["StaysInWeekendNights"] + bookings["StaysInWeekNights"]
-    print(f"Bookings after cleaning: {len(bookings):,}")
-    print(f"Cancelled: {bookings['IsCanceled'].mean():.1%}")
-    print(f"Median ADR (average daily rate): {bookings['ADR'].median():.2f}")
-    print(f"Median lead time: {bookings['LeadTime'].median():.0f} days")
-    print(f"Average stay: {nights.mean():.1f} nights")
-
+    facts = {
+        "Bookings after cleaning": f"{len(bookings):,}",
+        "Cancelled": f"{bookings['IsCanceled'].mean():.1%}",
+        "Median ADR (average daily rate)": f"{bookings['ADR'].median():.2f}",
+        "Median lead time": f"{bookings['LeadTime'].median():.0f} days",
+        "Average stay": f"{nights.mean():.1f} nights",
+    }
     by_segment = (
         bookings.groupby("MarketSegment")
         .agg(
@@ -143,10 +159,24 @@ def analyze():
         .sort_values("bookings", ascending=False)
         .reset_index()
     )
-    show("By market segment", by_segment, decimals=1)
-
     missing = bookings.isna().sum()
     missing = missing[missing > 0].rename_axis("column").reset_index(name="missing")
+    return facts, by_segment, missing
+
+
+# Everything below prints for the command line.
+
+
+def show(title, table, decimals=3):
+    print(f"\n{title}\n{'-' * len(title)}")
+    print(table.to_string(index=False, float_format=lambda value: f"{value:.{decimals}f}"))
+
+
+def analyze():
+    facts, by_segment, missing = summarise_dataset()
+    for name, value in facts.items():
+        print(f"{name}: {value}")
+    show("By market segment", by_segment, decimals=1)
     show("Missing values", missing)
 
 
@@ -156,28 +186,19 @@ def show_results():
 
 
 def show_clusters(model):
-    profiles = pd.read_csv(require(OUTPUT_DIR / "clustering_profiles.csv"))
-    profiles = profiles[profiles["model"] == model].drop(columns="model")
-    show(f"{model} clusters", profiles, decimals=1)
+    show(f"{model} clusters", load_profiles(model), decimals=1)
     print(f"\n2D map: outputs/clustering_{model.lower()}_full_pca.png")
 
 
 def show_prediction(arrival, segment, adr=None, **details):
-    booking = build_booking(arrival, segment, **details)
-    result = predict_booking(booking, adr)
-    scores = load_results()
-    regression = scores["Regression (ADR)"].set_index("Model").loc["XGBoost Optuna"]
-    classification = scores["Classification (IsCanceled)"]
-    tree = classification[
-        (classification["model"] == "Decision Tree") & (classification["variant"] == "tuned")
-    ].iloc[0]
-
+    result = predict_booking(build_booking(arrival, segment, **details), adr)
+    scores = selected_model_scores()
     answer = "likely to cancel" if result["cancelled"] else "likely to show up"
     print(f"Predicted ADR:  {result['predicted_adr']:.2f} per night")
-    print(f"                tuned XGBoost, off by {regression['MAE']:.2f} on average (test data)")
+    print(f"                tuned XGBoost, off by {scores['mae']:.2f} on average (test data)")
     print(f"Cancellation:   {answer} (model score {result['cancel_probability']:.0%})")
-    print(f"                tuned Decision Tree, test ROC-AUC {tree['roc_auc']:.3f}")
+    print(f"                tuned Decision Tree, test ROC-AUC {scores['roc_auc']:.3f}")
     print(f"Cluster:        {result['cluster']}, {cluster_name(result['cluster'])}")
     print("                tuned KMeans")
-    if not date(2015, 7, 1) <= arrival <= date(2017, 8, 31):
+    if outside_data_period(arrival):
         print("Note: the data covers July 2015 to August 2017, so this date is a guess.")

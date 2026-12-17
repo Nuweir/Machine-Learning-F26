@@ -44,6 +44,12 @@ python main.py predictions_single --arrival 2017-07-15 --adults 2 --children 1 -
 
 `predictions_single` predicts the price (ADR), the cancellation risk and the cluster of one booking. Every field has a default; `python main.py predictions_single --help` lists them.
 
+The same functions are also available as a web page, which opens at http://localhost:8501:
+
+```bash
+streamlit run gui.py
+```
+
 `.joblib` files are not in the repository. To create the ones the app needs, then the cluster tables and maps:
 
 ```bash
