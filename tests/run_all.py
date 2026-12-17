@@ -18,6 +18,10 @@ SUITES = [
     ("Transformers", TEST_DIR / "test_transformers.py"),
     ("Pipeline", TEST_DIR / "test_pipeline.py"),
     ("Integration", TEST_DIR / "test_integration.py"),
+    ("Classification", TEST_DIR / "test_classification_tuning.py"),
+    ("DimReduction", TEST_DIR / "test_dimensionality_reduction.py"),
+    ("App", TEST_DIR / "test_app.py"),
+    ("GUI", TEST_DIR / "test_gui.py"),
 ]
 
 

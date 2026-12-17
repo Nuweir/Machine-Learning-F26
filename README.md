@@ -1,6 +1,6 @@
 # Machine-Learning-F26
 
-- **Repository URL:** https://github.com/Auipp/Machine-Learning-F26
+- **Repository URL:** https://github.com/Nuweir/Machine-Learning-F26
 - **Milestone 1 Commit SHA:** `5f3560d`
 
 _____
@@ -10,15 +10,22 @@ _____
 | **Member Name**              | **ID**  | **Github Username** |
 | ---------------------------- | ------- | ------------------- |
 | Amir Atef Abdullah           | 24P0310 | Nuweir              |
-| Yahia Sameh Zakaria          | 23P0311 | Yahia-Sameh         |
 | Ahmed Mohamed Abdullah       | 24P0129 | Ragab26             |
 | Khaled Mohamed Nabil Mostafa | 2400987 | Xnfinity            |
 | Ahmed Tamer Mohamed          | 24P0179 | 24P0179             |
-| Eyad Wael Swelam             | 24P0137 | EyadUser            |
+| Eyad Wael Swelam             | 24P0137 | EyadDev             |
 
-note :
--username "Auipp" (24P0310) was changed to "Nuweir" after MS1 submission. 
--Yahia Sameh (23P0311) withdrew the course post-MS1-Submission
+Notes:
+- Yahia-Sameh withdrew the course after milestone1
+- Amir changed his github username 'Auipp' to 'Nuweir' after Milestone1 submission
+- Eyad changed his github username 'EyadUser' to 'EyadDev' after Milestone1 submission
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+```
+
 ## CLI Usage
 
 ```bash
