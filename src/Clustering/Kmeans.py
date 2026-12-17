@@ -60,7 +60,7 @@ def _train_kmeans(name, kmeans, duplicate_weight):
         sample_weight=w_full if duplicate_weight else None,
     )
 
-    show_results(pipeline, X_full, name=name, dendogram=False)
+    show_results(pipeline, X_full, name=name, dendrogram=False)
 
     # Save the preprocessing pipeline together with the trained model
     artifact_dir.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,3 @@
+variant,settings,bookings,n_clusters_found,noise_share,largest_share,smallest_cluster,silhouette,davies_bouldin,inertia,train_time_sec,valid
+baseline,"n_clusters=8, init=k-means++, n_init=10",52319,8,0.0,0.2823066190103022,2086,0.1593358206517241,1.5913922154553302,93017.83510077308,0.37192075001075864,True
+tuned,"n_clusters=11, init=random, n_init=10",52319,11,0.0,0.2155622240486248,684,0.1790263057671597,1.4366672147605066,80255.1557046516,0.31535237503703684,True

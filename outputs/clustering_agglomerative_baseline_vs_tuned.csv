@@ -1,0 +1,3 @@
+variant,settings,bookings,n_clusters_found,noise_share,largest_share,smallest_cluster,silhouette,davies_bouldin,inertia,train_time_sec,valid
+baseline,"n_clusters=3, linkage=ward",52319,3,0.0,0.44310862210669166,7614,0.11530723699913628,2.337138296912555,,49.750808730721474,True
+tuned,"n_clusters=10, linkage=ward",52319,10,0.0,0.23652975018635677,535,0.13117903932400393,1.5891393315051716,,49.239092990756035,True
