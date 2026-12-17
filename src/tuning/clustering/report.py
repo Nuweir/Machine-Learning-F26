@@ -115,7 +115,7 @@ def plot_pca(Z, labels, names, title, path):
     kept = pca.explained_variance_ratio_.sum()
     fig.suptitle(f"{title}: 2D PCA map (shows {kept:.0%} of the variance)", fontweight="bold")
     fig.tight_layout()
-    fig.savefig(path, dpi=130)
+    fig.savefig(path, dpi=250)
     plt.close(fig)
 
 
