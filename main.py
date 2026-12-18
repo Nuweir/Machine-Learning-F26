@@ -43,6 +43,12 @@ def run_compare(args):
     return compare_models.main()
 
 
+def run_dimensionality_reduction(args):
+    from dimensionality_reduction_experiments import run_experiments
+
+    return run_experiments()
+
+
 def run_test(args):
     from tests import run_all
 
@@ -299,6 +305,12 @@ def main():
     compare_parser.add_argument("--final-test", action="store_true")
     compare_parser.set_defaults(func=run_compare)
 
+    dimred_parser = subparsers.add_parser(
+    "dimensionality-reduction",
+    help="Run PCA and LDA dimensionality reduction experiments",
+    )
+    dimred_parser.set_defaults(func=run_dimensionality_reduction)
+    
     test_parser = subparsers.add_parser("test", help="Run project test suites")
     test_parser.add_argument("--fast", action="store_true")
     test_parser.set_defaults(func=run_test)
@@ -384,4 +396,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main() or 0)
+    main()
