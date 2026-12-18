@@ -23,7 +23,7 @@ artifact_dir = current_dir.resolve().parents[1] / "artifacts"
 
 
 def train_base_XGBoost_Regressor(
-    name, duplicate_weight=0.0, extended=False
+    name, duplicate_weight=0.0, extended=False, output_dir=None
 ):
     include_judgment = (
         tuple(JUDGMENT_COLUMNS["regression"]) if extended else ()
@@ -38,6 +38,7 @@ def train_base_XGBoost_Regressor(
         ),
         duplicate_weight,
         include_judgment,
+        output_dir,
     )
 
 
@@ -51,6 +52,7 @@ def train_parameterized_XGBoost_Regressor(
     random_state=42,
     duplicate_weight=0.0,
     extended=False,
+    output_dir=None,
 ):
     include_judgment = (
         tuple(JUDGMENT_COLUMNS["regression"]) if extended else ()
@@ -66,12 +68,12 @@ def train_parameterized_XGBoost_Regressor(
         objective="reg:squarederror",
     )
     return _train_xgboost_regressor(
-        name, regressor, duplicate_weight, include_judgment
+        name, regressor, duplicate_weight, include_judgment, output_dir
     )
 
 
 def _train_xgboost_regressor(
-    name, regressor, duplicate_weight, include_judgment=()
+    name, regressor, duplicate_weight, include_judgment=(), output_dir=None
 ):
     train, val, _ = prepare_splits("regression", duplicate_weight)
     X_train, y_train, w_train = train
@@ -100,8 +102,9 @@ def _train_xgboost_regressor(
         model_label="XGBRegressor",
     )
 
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    dump(pipeline, artifact_dir / f"{name}_xgb.joblib")
+    save_dir = Path(output_dir) if output_dir is not None else artifact_dir
+    save_dir.mkdir(parents=True, exist_ok=True)
+    dump(pipeline, save_dir / f"{name}_xgb.joblib")
     return pipeline
 
 

@@ -24,7 +24,7 @@ artifact_dir = current_dir.resolve().parents[1] / "artifacts"
 
 
 def train_base_Logistic_Regression(
-    name, duplicate_weight=0.0, extended=False
+    name, duplicate_weight=0.0, extended=False, output_dir=None
 ):
     include_judgment = (
         tuple(JUDGMENT_COLUMNS["classification"]) if extended else ()
@@ -34,6 +34,7 @@ def train_base_Logistic_Regression(
         LogisticRegression(max_iter=1000, random_state=42),
         duplicate_weight,
         include_judgment,
+        output_dir,
     )
 
 
@@ -45,6 +46,7 @@ def train_parameterized_Logistic_Regression(
     random_state=42,
     duplicate_weight=0.0,
     extended=False,
+    output_dir=None,
 ):
     include_judgment = (
         tuple(JUDGMENT_COLUMNS["classification"]) if extended else ()
@@ -56,12 +58,12 @@ def train_parameterized_Logistic_Regression(
         random_state=random_state,
     )
     return _train_logistic_regression(
-        name, clf, duplicate_weight, include_judgment
+        name, clf, duplicate_weight, include_judgment, output_dir
     )
 
 
 def _train_logistic_regression(
-    name, clf, duplicate_weight, include_judgment=()
+    name, clf, duplicate_weight, include_judgment=(), output_dir=None
 ):
     train, val, _ = prepare_splits("classification", duplicate_weight)
     X_train, y_train, w_train = train
@@ -96,8 +98,9 @@ def _train_logistic_regression(
         include_pr_auc=True,
     )
 
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    dump(pipeline, artifact_dir / f"{name}_logreg.joblib")
+    save_dir = Path(output_dir) if output_dir is not None else artifact_dir
+    save_dir.mkdir(parents=True, exist_ok=True)
+    dump(pipeline, save_dir / f"{name}_logreg.joblib")
     return pipeline
 
 

@@ -32,6 +32,7 @@ def train_parameterized_KMeans(
     tol=1e-4,
     random_state=42,
     duplicate_weight=0.0,
+    output_dir=None,
 ):
     kmeans = KMeans(
         n_clusters=n_clusters,
@@ -41,16 +42,16 @@ def train_parameterized_KMeans(
         tol=tol,
         random_state=random_state,
     )
-    return _train_kmeans(name, kmeans, duplicate_weight)
+    return _train_kmeans(name, kmeans, duplicate_weight, output_dir)
 
 
-def train_base_KMeans(name, duplicate_weight=0.0):
+def train_base_KMeans(name, duplicate_weight=0.0, output_dir=None):
     return _train_kmeans(
-        name, KMeans(random_state=42, n_init=10), duplicate_weight
+        name, KMeans(random_state=42, n_init=10), duplicate_weight, output_dir
     )
 
 
-def _train_kmeans(name, kmeans, duplicate_weight):
+def _train_kmeans(name, kmeans, duplicate_weight, output_dir=None):
     X_full, w_full = prepare_clustering_data(duplicate_weight)
 
     pipeline = build_model_pipeline("clustering", kmeans)
@@ -63,8 +64,9 @@ def _train_kmeans(name, kmeans, duplicate_weight):
     show_results(pipeline, X_full, name=name, dendrogram=False)
 
     # Save the preprocessing pipeline together with the trained model
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    dump(pipeline, artifact_dir / f"{name}_kmeans.joblib")
+    save_dir = Path(output_dir) if output_dir is not None else artifact_dir
+    save_dir.mkdir(parents=True, exist_ok=True)
+    dump(pipeline, save_dir / f"{name}_kmeans.joblib")
     return pipeline
 
 

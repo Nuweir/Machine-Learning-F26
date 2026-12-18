@@ -21,11 +21,12 @@ current_dir = Path(__file__).resolve().parent
 artifact_dir = current_dir.resolve().parents[1] / "artifacts"
 
 
-def train_base_DBSCAN(name, duplicate_weight=0.0):
+def train_base_DBSCAN(name, duplicate_weight=0.0, output_dir=None):
     return _train_dbscan(
         name,
         DBSCAN(eps=0.5, min_samples=5, n_jobs=-1),
         duplicate_weight,
+        output_dir,
     )
 
 
@@ -35,6 +36,7 @@ def train_parameterized_DBSCAN(
     min_samples=5,
     metric="euclidean",
     duplicate_weight=0.0,
+    output_dir=None,
 ):
     clustering = DBSCAN(
         eps=eps,
@@ -42,10 +44,10 @@ def train_parameterized_DBSCAN(
         metric=metric,
         n_jobs=-1,
     )
-    return _train_dbscan(name, clustering, duplicate_weight)
+    return _train_dbscan(name, clustering, duplicate_weight, output_dir)
 
 
-def _train_dbscan(name, clustering, duplicate_weight):
+def _train_dbscan(name, clustering, duplicate_weight, output_dir=None):
     X_full, _ = prepare_clustering_data(duplicate_weight)
     pipeline = build_model_pipeline("clustering", clustering)
     fit_model(pipeline, X_full)
@@ -57,8 +59,9 @@ def _train_dbscan(name, clustering, duplicate_weight):
         model_suffix="dbscan"
     )
 
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    dump(pipeline, artifact_dir / f"{name}_dbscan.joblib")
+    save_dir = Path(output_dir) if output_dir is not None else artifact_dir
+    save_dir.mkdir(parents=True, exist_ok=True)
+    dump(pipeline, save_dir / f"{name}_dbscan.joblib")
     return pipeline
 
 

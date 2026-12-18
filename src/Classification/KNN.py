@@ -25,8 +25,8 @@ output_dir = current_dir.resolve().parents[1] / "outputs"
 
 
 # Train a K-Nearest Neighbors Classifier with the Scikit-learn default parameters
-def train_base_KNN(name, duplicate_weight=0.0):
-    return _train_knn(name, KNeighborsClassifier(), duplicate_weight)
+def train_base_KNN(name, duplicate_weight=0.0, output_dir=None):
+    return _train_knn(name, KNeighborsClassifier(), duplicate_weight, output_dir)
 
 
 # Train a K-Nearest Neighbors Classifier with custom parameters
@@ -37,6 +37,7 @@ def train_parameterized_KNN(
     distance_metric="euclidean",
     power_parameter=2,
     duplicate_weight=0.0,
+    output_dir=None,
 ):
     knn = KNeighborsClassifier(
         n_neighbors=neighbors,
@@ -44,10 +45,10 @@ def train_parameterized_KNN(
         metric=distance_metric,
         p=power_parameter,
     )
-    return _train_knn(name, knn, duplicate_weight)
+    return _train_knn(name, knn, duplicate_weight, output_dir)
 
 
-def _train_knn(name, knn, duplicate_weight):
+def _train_knn(name, knn, duplicate_weight, output_dir=None):
     train, val, _ = prepare_splits("classification", duplicate_weight)
     X_train, y_train, _ = train
     X_val, y_val, _ = val
@@ -76,8 +77,9 @@ def _train_knn(name, knn, duplicate_weight):
     )
 
     # Save the preprocessing pipeline together with the trained model
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    dump(pipeline, artifact_dir / f"{name}_knn.joblib")
+    save_dir = Path(output_dir) if output_dir is not None else artifact_dir
+    save_dir.mkdir(parents=True, exist_ok=True)
+    dump(pipeline, save_dir / f"{name}_knn.joblib")
     return pipeline
 
 

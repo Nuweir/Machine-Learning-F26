@@ -23,18 +23,18 @@ artifact_dir = current_dir.resolve().parents[1] / "artifacts"
 
 
 def train_base_Linear_Regression(
-    name, duplicate_weight=0.0, extended=False
+    name, duplicate_weight=0.0, extended=False, output_dir=None
 ):
     include_judgment = (
         tuple(JUDGMENT_COLUMNS["regression"]) if extended else ()
     )
     return _train_linear_regression(
-        name, LinearRegression(), duplicate_weight, include_judgment
+        name, LinearRegression(), duplicate_weight, include_judgment, output_dir
     )
 
 
 def _train_linear_regression(
-    name, linear_regress, duplicate_weight, include_judgment=()
+    name, linear_regress, duplicate_weight, include_judgment=(), output_dir=None
 ):
     train, val, _ = prepare_splits("regression", duplicate_weight)
     X_train, y_train, w_train = train
@@ -55,8 +55,9 @@ def _train_linear_regression(
     y_pred = pipeline.predict(X_val)
     show_validation_results(pipeline, y_val, y_pred, X_train, y_train, 5)
 
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    dump(pipeline, artifact_dir / f"{name}_lr.joblib")
+    save_dir = Path(output_dir) if output_dir is not None else artifact_dir
+    save_dir.mkdir(parents=True, exist_ok=True)
+    dump(pipeline, save_dir / f"{name}_lr.joblib")
     return pipeline
 
 

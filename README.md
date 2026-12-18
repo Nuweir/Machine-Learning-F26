@@ -57,6 +57,11 @@ The same functions are also available as a web page, which opens at http://local
 streamlit run gui.py
 ```
 
+The GUI's **Train** page lets you select a task and model, train its baseline or
+set supported hyperparameters, and choose the folder and filename for the
+resulting `.joblib` artifact. Linear Regression currently uses its baseline
+configuration only.
+
 `.joblib` files are not in the repository. To create the ones the app needs, then the cluster tables and maps:
 
 ```bash
@@ -82,17 +87,6 @@ Run a model directly, for example:
 
 ```bash
 python src/Regression/linear_regression.py
-```
-
-The milestone-1 experiments in `AT_models/` use the same loader and preprocessing pipeline. The `extended` experiments additionally opt into the extra judgment columns:
-
-```bash
-python AT_models/at_baseline_regression.py
-python AT_models/at_extended_regression.py
-python AT_models/at_logistic_regression_base.py
-python AT_models/at_logistic_regression_extended.py
-python AT_models/at_kmeans_base.py 5
-bash AT_models/sweep.sh
 ```
 
 Or from Python:

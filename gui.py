@@ -4,6 +4,7 @@
 """
 
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -11,6 +12,11 @@ import streamlit as st
 from src import app
 
 CLUSTER_MODELS = ["KMeans", "Agglomerative", "DBSCAN"]
+TRAIN_MODELS = {
+    "Regression": ["Linear Regression", "Random Forest", "XGBoost"],
+    "Classification": ["Logistic Regression", "KNN", "Decision Tree"],
+    "Clustering": ["KMeans", "Agglomerative", "DBSCAN"],
+}
 
 
 def predict_page():
@@ -127,8 +133,294 @@ def dataset_page():
     st.dataframe(missing, hide_index=True)
 
 
+def _training_parameters(model):
+    if model == "Random Forest":
+        depth = st.selectbox("Maximum depth", ["Unlimited", 5, 10, 20, 50])
+        return {
+            "n_estimators": st.number_input(
+                "Number of trees", min_value=1, max_value=2000, value=100
+            ),
+            "max_depth": None if depth == "Unlimited" else depth,
+            "min_samples_split": st.number_input(
+                "Minimum samples to split", min_value=2, value=2
+            ),
+            "min_samples_leaf": st.number_input(
+                "Minimum samples per leaf", min_value=1, value=1
+            ),
+        }
+    if model == "XGBoost":
+        depth = st.selectbox("Maximum depth", ["Default", 3, 5, 7, 10])
+        return {
+            "n_estimators": st.number_input(
+                "Number of trees", min_value=1, max_value=2000, value=100
+            ),
+            "max_depth": None if depth == "Default" else depth,
+            "learning_rate": st.number_input(
+                "Learning rate", min_value=0.001, max_value=1.0, value=0.3
+            ),
+            "subsample": st.number_input(
+                "Row subsample", min_value=0.1, max_value=1.0, value=1.0
+            ),
+            "colsample_bytree": st.number_input(
+                "Column subsample", min_value=0.1, max_value=1.0, value=1.0
+            ),
+        }
+    if model == "Logistic Regression":
+        return {
+            "C": st.number_input(
+                "Regularization strength (C)",
+                min_value=0.001,
+                value=1.0,
+            ),
+            "max_iter": st.number_input(
+                "Maximum iterations", min_value=100, value=1000
+            ),
+            "class_weight": st.selectbox(
+                "Class weight", ["None", "balanced"]
+            ),
+        }
+    if model == "KNN":
+        return {
+            "neighbors": st.number_input(
+                "Number of neighbors", min_value=1, value=5
+            ),
+            "weights": st.selectbox("Neighbor weights", ["uniform", "distance"]),
+            "distance_metric": st.selectbox(
+                "Distance metric", ["euclidean", "manhattan", "minkowski"]
+            ),
+            "power_parameter": st.number_input(
+                "Minkowski power", min_value=1, value=2
+            ),
+        }
+    if model == "Decision Tree":
+        depth = st.selectbox("Maximum depth", ["Unlimited", 5, 10, 20, 50])
+        return {
+            "criterion": st.selectbox(
+                "Split criterion", ["gini", "entropy", "log_loss"]
+            ),
+            "max_depth": None if depth == "Unlimited" else depth,
+            "min_samples_split": st.number_input(
+                "Minimum samples to split", min_value=2, value=2
+            ),
+            "min_samples_leaf": st.number_input(
+                "Minimum samples per leaf", min_value=1, value=1
+            ),
+            "class_weight": (
+                None
+                if st.selectbox(
+                    "Class weight", ["None", "balanced"]
+                )
+                == "None"
+                else "balanced"
+            ),
+        }
+    if model == "KMeans":
+        return {
+            "n_clusters": st.number_input(
+                "Number of clusters", min_value=2, value=3
+            ),
+            "init": st.selectbox("Initialization", ["random", "k-means++"]),
+            "n_init": st.number_input(
+                "Number of initializations", min_value=1, value=10
+            ),
+            "max_iter": st.number_input(
+                "Maximum iterations", min_value=1, value=300
+            ),
+            "tol": st.number_input(
+                "Convergence tolerance", min_value=0.000001, value=0.0001
+            ),
+        }
+    if model == "Agglomerative":
+        linkage = st.selectbox(
+            "Linkage", ["ward", "complete", "average", "single"]
+        )
+        metrics = ["euclidean"] if linkage == "ward" else [
+            "euclidean", "manhattan", "cosine"
+        ]
+        return {
+            "n_clusters": st.number_input(
+                "Number of clusters", min_value=2, value=3
+            ),
+            "metric": st.selectbox("Distance metric", metrics),
+            "linkage": linkage,
+        }
+    if model == "DBSCAN":
+        return {
+            "eps": st.number_input(
+                "Neighborhood radius (eps)",
+                min_value=0.001,
+                value=0.5,
+            ),
+            "min_samples": st.number_input(
+                "Minimum samples", min_value=1, value=5
+            ),
+            "metric": st.selectbox(
+                "Distance metric", ["euclidean", "manhattan", "cosine"]
+            ),
+        }
+    return {}
+
+
+def _run_training(task, model, name, output_dir, custom, params):
+    if task == "Regression" and model == "Linear Regression":
+        from src.Regression.linear_regression import train_base_Linear_Regression
+
+        return train_base_Linear_Regression(name, output_dir=output_dir), "lr"
+    if task == "Regression" and model == "Random Forest":
+        from src.Regression.random_forest_regressor import (
+            train_base_Random_Forest_Regressor,
+            train_parameterized_Random_Forest_Regressor,
+        )
+
+        train = (
+            train_parameterized_Random_Forest_Regressor
+            if custom
+            else train_base_Random_Forest_Regressor
+        )
+        return (
+            train(name, output_dir=output_dir, **(params if custom else {})),
+            "rf",
+        )
+    if task == "Regression" and model == "XGBoost":
+        from src.Regression.xgboost_regressor import (
+            train_base_XGBoost_Regressor,
+            train_parameterized_XGBoost_Regressor,
+        )
+
+        train = (
+            train_parameterized_XGBoost_Regressor
+            if custom
+            else train_base_XGBoost_Regressor
+        )
+        return (
+            train(name, output_dir=output_dir, **(params if custom else {})),
+            "xgb",
+        )
+    if task == "Classification" and model == "Logistic Regression":
+        from src.Classification.logistic_regression import (
+            train_base_Logistic_Regression,
+            train_parameterized_Logistic_Regression,
+        )
+
+        if custom and params["class_weight"] == "None":
+            params["class_weight"] = None
+        train = (
+            train_parameterized_Logistic_Regression
+            if custom
+            else train_base_Logistic_Regression
+        )
+        return (
+            train(name, output_dir=output_dir, **(params if custom else {})),
+            "logreg",
+        )
+    if task == "Classification" and model == "KNN":
+        from src.Classification.KNN import (
+            train_base_KNN,
+            train_parameterized_KNN,
+        )
+
+        train = train_parameterized_KNN if custom else train_base_KNN
+        return (
+            train(name, output_dir=output_dir, **(params if custom else {})),
+            "knn",
+        )
+    if task == "Classification" and model == "Decision Tree":
+        from src.Classification.decision_tree import (
+            train_base_Decision_Tree,
+            train_parameterized_Decision_Tree,
+        )
+
+        train = (
+            train_parameterized_Decision_Tree
+            if custom
+            else train_base_Decision_Tree
+        )
+        return (
+            train(name, output_dir=output_dir, **(params if custom else {})),
+            "dt",
+        )
+    if task == "Clustering" and model == "KMeans":
+        from src.Clustering.Kmeans import (
+            train_base_KMeans,
+            train_parameterized_KMeans,
+        )
+
+        train = train_parameterized_KMeans if custom else train_base_KMeans
+        return (
+            train(name, output_dir=output_dir, **(params if custom else {})),
+            "kmeans",
+        )
+    if task == "Clustering" and model == "Agglomerative":
+        from src.Clustering.agglomerative import (
+            train_base_Agglomerative,
+            train_parameterized_Agglomerative,
+        )
+
+        train = (
+            train_parameterized_Agglomerative
+            if custom
+            else train_base_Agglomerative
+        )
+        return (
+            train(name, output_dir=output_dir, **(params if custom else {})),
+            "agglomerative",
+        )
+    if task == "Clustering" and model == "DBSCAN":
+        from src.Clustering.dbscan import (
+            train_base_DBSCAN,
+            train_parameterized_DBSCAN,
+        )
+
+        train = train_parameterized_DBSCAN if custom else train_base_DBSCAN
+        return (
+            train(name, output_dir=output_dir, **(params if custom else {})),
+            "dbscan",
+        )
+    raise ValueError(f"Unsupported training selection: {task} / {model}")
+
+
+def train_page():
+    st.header("Train a model")
+    task = st.selectbox("Task", list(TRAIN_MODELS))
+    model = st.selectbox("Model", TRAIN_MODELS[task])
+    modes = ["Baseline"] if model == "Linear Regression" else [
+        "Baseline", "Customize hyperparameters"
+    ]
+    mode = st.radio("Training configuration", modes, horizontal=True)
+    with st.form("train_model"):
+        artifact_folder = st.text_input(
+            "Save artifacts to", str(app.ARTIFACT_DIR)
+        )
+        name = st.text_input("Artifact name", "gui_model")
+        params = _training_parameters(model) if mode != "Baseline" else {}
+        submitted = st.form_submit_button("Train model", type="primary")
+
+    if not submitted:
+        return
+    if not name.strip() or Path(name).name != name or name in {".", ".."}:
+        st.error("Artifact name must be a non-empty filename without folders.")
+        return
+    if not artifact_folder.strip():
+        st.error("Choose a folder for the trained artifact.")
+        return
+
+    output_dir = Path(artifact_folder).expanduser()
+    with st.spinner(f"Training {model}..."):
+        _, suffix = _run_training(
+            task,
+            model,
+            name.strip(),
+            output_dir,
+            mode != "Baseline",
+            params,
+        )
+    saved_artifact = output_dir / f"{name.strip()}_{suffix}.joblib"
+    st.success(f"Model trained. Artifact saved to: {saved_artifact}")
+
+
 PAGES = {
     "Predict": predict_page,
+    "Train": train_page,
     "Clusters": clusters_page,
     "Results": results_page,
     "Dataset": dataset_page,

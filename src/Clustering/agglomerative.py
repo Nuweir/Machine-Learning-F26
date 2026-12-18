@@ -23,11 +23,12 @@ current_dir = Path(__file__).resolve().parent
 artifact_dir = current_dir.resolve().parents[1] / "artifacts"
 
 
-def train_base_Agglomerative(name, duplicate_weight=0.0):
+def train_base_Agglomerative(name, duplicate_weight=0.0, output_dir=None):
     return _train_agglomerative(
         name,
         AgglomerativeClustering(n_clusters=3),
         duplicate_weight,
+        output_dir,
     )
 
 
@@ -37,16 +38,17 @@ def train_parameterized_Agglomerative(
     metric="euclidean",
     linkage="ward",
     duplicate_weight=0.0,
+    output_dir=None,
 ):
     clustering = AgglomerativeClustering(
         n_clusters=n_clusters,
         metric=metric,
         linkage=linkage,
     )
-    return _train_agglomerative(name, clustering, duplicate_weight)
+    return _train_agglomerative(name, clustering, duplicate_weight, output_dir)
 
 
-def _train_agglomerative(name, clustering, duplicate_weight):
+def _train_agglomerative(name, clustering, duplicate_weight, output_dir=None):
     X_full, _ = prepare_clustering_data(duplicate_weight)
     if len(X_full) > MAX_EVAL_ROWS:
         rng = np.random.default_rng(42)
@@ -64,8 +66,9 @@ def _train_agglomerative(name, clustering, duplicate_weight):
         dendrogram=False
     )
 
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    dump(pipeline, artifact_dir / f"{name}_agglomerative.joblib")
+    save_dir = Path(output_dir) if output_dir is not None else artifact_dir
+    save_dir.mkdir(parents=True, exist_ok=True)
+    dump(pipeline, save_dir / f"{name}_agglomerative.joblib")
     return pipeline
 
 
