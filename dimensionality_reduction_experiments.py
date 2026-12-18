@@ -9,6 +9,7 @@ LDA is evaluated for classification using Logistic Regression.
 
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -16,9 +17,12 @@ from sklearn.base import clone
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
+    average_precision_score,
     f1_score,
     mean_absolute_error,
     mean_squared_error,
+    precision_score,
+    recall_score,
     r2_score,
     roc_auc_score,
 )
@@ -31,7 +35,6 @@ from src.dimensionality_reduction import (
     pca_variance_report,
 )
 from src.model_data import build_model_pipeline, prepare_splits
-
 
 RANDOM_STATE = 42
 PCA_VARIANCE = 0.95
@@ -73,8 +76,11 @@ def evaluate_classification(y_true, predictions, probabilities):
     """Calculate classification metrics."""
     return {
         "Accuracy": accuracy_score(y_true, predictions),
+        "Precision": precision_score(y_true, predictions, zero_division=0),
+        "Recall": recall_score(y_true, predictions, zero_division=0),
         "F1": f1_score(y_true, predictions, zero_division=0),
         "ROC_AUC": roc_auc_score(y_true, probabilities),
+        "PR_AUC": average_precision_score(y_true, probabilities),
     }
 
 
@@ -100,19 +106,54 @@ def run_experiments():
         variance_path = output_dir / f"pca_variance_{task}.csv"
         variance_report.to_csv(variance_path, index=False)
 
-        cumulative = variance_report[
-            "cumulative_explained_variance"
-        ].to_numpy()
+        # Plot cumulative explained variance.
+        plt.figure(figsize=(9, 5))
 
-        selected_components = int(
-            np.argmax(cumulative >= PCA_VARIANCE) + 1
+        components = variance_report["component"]
+        cumulative_variance = variance_report["cumulative_explained_variance"]
+
+        plt.plot(
+            components,
+            cumulative_variance,
+            marker=".",
+            markersize=4,
+            label="Cumulative explained variance",
         )
+
+        plt.axhline(
+            y=PCA_VARIANCE,
+            linestyle="--",
+            label=f"Target variance ({PCA_VARIANCE:.0%})",
+        )
+
+        plt.axvline(
+            x=int(np.argmax(cumulative_variance.to_numpy() >= PCA_VARIANCE) + 1),
+            linestyle=":",
+            label="Selected components",
+        )
+
+        plt.xlabel("Number of principal components")
+        plt.ylabel("Cumulative explained variance")
+        plt.title(f"PCA Explained Variance - {task.capitalize()}")
+        plt.ylim(0, 1.02)
+        plt.grid(True, alpha=0.3)
+        plt.legend()
+        plt.tight_layout()
+
+        plot_path = output_dir / f"pca_variance_{task}.png"
+        plt.savefig(plot_path, dpi=300)
+        plt.close()
+
+        print(f"Variance plot saved to: {plot_path}")
+
+        cumulative = variance_report["cumulative_explained_variance"].to_numpy()
+
+        selected_components = int(np.argmax(cumulative >= PCA_VARIANCE) + 1)
 
         actual_variance = cumulative[selected_components - 1]
 
         print(
-            f"PCA components for {PCA_VARIANCE:.0%} variance: "
-            f"{selected_components}"
+            f"PCA components for {PCA_VARIANCE:.0%} variance: " f"{selected_components}"
         )
         print(f"Actual cumulative variance: {actual_variance:.4f}")
 
@@ -122,10 +163,7 @@ def run_experiments():
             representations = ["original", "pca"]
 
             # Add LDA only for Logistic Regression classification.
-            if (
-                task == "classification"
-                and model_name == "Logistic Regression"
-            ):
+            if task == "classification" and model_name == "Logistic Regression":
                 representations.append("lda")
 
             for representation in representations:
@@ -179,19 +217,13 @@ def run_experiments():
                         "model": model_name,
                         "features": representation,
                         "pca_variance_target": (
-                            PCA_VARIANCE
-                            if representation == "pca"
-                            else np.nan
+                            PCA_VARIANCE if representation == "pca" else np.nan
                         ),
                         "pca_components": (
-                            selected_components
-                            if representation == "pca"
-                            else np.nan
+                            selected_components if representation == "pca" else np.nan
                         ),
                         "lda_components": (
-                            LDA_COMPONENTS
-                            if representation == "lda"
-                            else np.nan
+                            LDA_COMPONENTS if representation == "lda" else np.nan
                         ),
                         **metrics,
                     }
@@ -205,9 +237,7 @@ def run_experiments():
     results_df = pd.DataFrame(results)
 
     # Save the combined PCA and LDA experiment results separately.
-    output_path = (
-        output_dir / "dimensionality_reduction_experiment_results.csv"
-    )
+    output_path = output_dir / "dimensionality_reduction_experiment_results.csv"
     results_df.to_csv(output_path, index=False)
 
     print("\n" + "=" * 60)
