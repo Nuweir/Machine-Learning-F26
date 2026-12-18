@@ -2,6 +2,7 @@
 
 - **Repository URL:** https://github.com/Nuweir/Machine-Learning-F26
 - **Milestone 1 Commit SHA:** `5f3560d`
+- **Milestone 2 Commit SHA:** `f9d156f`
 
 _____
 
